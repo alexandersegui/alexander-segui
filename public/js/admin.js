@@ -1,55 +1,49 @@
+import { towns } from './fixtures.js';
 import { supabase } from './supabase.js';
 
-async function requireAdmin() {
+let appointments = [];
+const settings = { horizonDays: 45 };
+
+async function adminSession() {
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user?.email?.toLowerCase() === 'fisioterapia@alexandersegui.es') return true;
-
   document.body.innerHTML = '';
   const main = document.createElement('main');
   main.style.cssText = 'max-width:440px;margin:10vh auto;padding:32px;font:16px/1.5 system-ui;color:#123;background:#fff;border-radius:16px';
-  const title = document.createElement('h1');
-  title.textContent = 'Acceso de administración';
-  const intro = document.createElement('p');
-  intro.textContent = 'Inicia sesión con la cuenta autorizada de Alexander Segui Fisioterapia.';
+  const title = document.createElement('h1'); title.textContent = 'Acceso de administración';
+  const intro = document.createElement('p'); intro.textContent = 'Inicia sesión con la cuenta autorizada de Alexander Segui Fisioterapia.';
   const form = document.createElement('form');
-  const emailLabel = document.createElement('label');
-  emailLabel.textContent = 'Correo electrónico';
-  emailLabel.style.display = 'block';
-  const email = document.createElement('input');
-  email.type = 'email'; email.required = true; email.autocomplete = 'username';
-  email.value = 'fisioterapia@alexandersegui.es';
-  email.style.cssText = 'display:block;width:100%;box-sizing:border-box;padding:12px;margin:6px 0 16px';
-  emailLabel.append(email);
-  const passLabel = document.createElement('label');
-  passLabel.textContent = 'Contraseña';
-  passLabel.style.display = 'block';
-  const password = document.createElement('input');
-  password.type = 'password'; password.required = true; password.autocomplete = 'current-password';
-  password.style.cssText = 'display:block;width:100%;box-sizing:border-box;padding:12px;margin:6px 0 16px';
-  passLabel.append(password);
-  const submit = document.createElement('button');
-  submit.type = 'submit'; submit.textContent = 'Entrar';
-  submit.style.cssText = 'padding:12px 22px;background:#006b50;color:white;border:0;border-radius:8px;font-weight:600';
-  const message = document.createElement('p');
-  message.setAttribute('role','alert');
-  form.append(emailLabel, passLabel, submit, message);
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault(); submit.disabled = true; message.textContent = 'Comprobando acceso…';
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
-    if (error || data.user?.email?.toLowerCase() !== 'fisioterapia@alexandersegui.es') {
-      if (data.session) await supabase.auth.signOut();
-      message.textContent = 'No se ha podido validar el acceso. Comprueba el correo y la contraseña.';
-      submit.disabled = false; password.value = ''; return;
-    }
-    location.reload();
-  });
-  main.append(title, intro, form);
-  document.body.append(main);
-  return false;
+  const email = document.createElement('input'); email.type='email'; email.required=true; email.autocomplete='username'; email.value='fisioterapia@alexandersegui.es'; email.setAttribute('aria-label','Correo electrónico'); email.style.cssText='display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px';
+  const password = document.createElement('input'); password.type='password'; password.required=true; password.autocomplete='current-password'; password.setAttribute('aria-label','Contraseña'); password.placeholder='Contraseña'; password.style.cssText='display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px';
+  const submit=document.createElement('button'); submit.type='submit'; submit.textContent='Entrar'; submit.style.cssText='padding:12px 22px;background:#006b50;color:white;border:0;border-radius:8px;font-weight:600';
+  const message=document.createElement('p'); message.setAttribute('role','alert');
+  form.append(email,password,submit,message);
+  form.addEventListener('submit',async e=>{e.preventDefault();submit.disabled=true;message.textContent='Comprobando acceso…';const {data,error}=await supabase.auth.signInWithPassword({email:email.value.trim(),password:password.value});if(error||data.user?.email?.toLowerCase()!=='fisioterapia@alexandersegui.es'){if(data.session)await supabase.auth.signOut();message.textContent='No se ha podido validar el acceso. Comprueba los datos.';submit.disabled=false;password.value='';return;}location.reload();});
+  main.append(title,intro,form); document.body.append(main); return false;
 }
 
-if (await requireAdmin()) {
-import { appointments, settings } from './fixtures.js';
+if (!(await adminSession())) throw new Error('Admin authentication required');
+
+async function loadAppointments() {
+  const { data, error } = await supabase.from('appointments').select('*, customers(*)').order('starts_at');
+  if (error) throw error;
+  appointments = (data || []).map(row => {
+    const customer = row.customers;
+    const town = towns.find(t => t.postalCode === customer.postal_code);
+    const start = new Date(row.starts_at);
+    const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(start);
+    const get = type => parts.find(p=>p.type===type)?.value;
+    const date = `${get('year')}-${get('month')}-${get('day')}`;
+    const minutes = Number(get('hour'))*60+Number(get('minute'));
+    const matchedTown = town ? { ...town, surcharge: row.travel_fee_cents/100 } : { name: customer.locality, postalCode: customer.postal_code, surcharge: row.travel_fee_cents/100 };
+    return { id:row.id, date, start:minutes, duration:row.duration_minutes, base:row.base_price_cents/100, surcharge:row.travel_fee_cents/100, total:row.total_price_cents/100, status:row.status, client:{id:customer.id,firstName:customer.first_name,surname:customer.surname,town:matchedTown,address:customer.address,phone:customer.phone} };
+  });
+}
+
+try { await loadAppointments(); } catch (error) {
+  document.body.innerHTML = '<main style="max-width:600px;margin:10vh auto;padding:24px;font:16px system-ui"><h1>No se han podido cargar las citas</h1><p>Comprueba la conexión y los permisos de Supabase. No se mostrarán datos ficticios.</p></main>';
+  throw error;
+}
 import { quote, money, freeSlots, holdsSlot, isPast, closedReason, workingIntervals, blocksOn } from './booking-rules.js';
 import { today, addDays, addMonths, startOfWeek, startOfMonth, daysInMonth, weekday, hhmm, longDate, shortDate, monthName, weekdayShort, dayNumber, capitalise } from './dates.js';
 import { h, $, $$ } from './dom.js';
@@ -382,7 +376,9 @@ function finish(message) {
   toast(message);
 }
 
-function setStatus(a, status) {
+async function setStatus(a, status) {
+  const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', a.id);
+  if (error) { toast('No se ha podido guardar el cambio. Inténtalo de nuevo.'); return; }
   a.status = status;
   finish({
     confirmed: `Cita de ${a.client.firstName} confirmada.`,
@@ -415,5 +411,3 @@ window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0 });
 });
 render();
-
-}
