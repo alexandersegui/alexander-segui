@@ -258,8 +258,8 @@ function renderSummary() {
       h('h2', null, 'Tu cita'),
       h('dl', null,
         line('Localidad', state.step > 1 && town && town.name),
-        line('Duración', state.step > 1 && `${duration} minutos`),
-        line('Día', state.step > 1 && date && capitalise(longDate(date))),
+        line('Duración', state.step >= 1 && `${duration} minutos`),
+        line('Día', state.step >= 1 && date && capitalise(longDate(date))),
         line('Hora', time != null && hhmm(time))),
       q && state.step > 2 && h('dl', { class: 'breakdown' },
         line('Sesión de fisioterapia', money(q.base)),
@@ -348,5 +348,7 @@ fillTownList();
   await loadAvailability();
   if (!availabilityError) pickDate(firstFreeDay());
   goTo(1, false);
+  if (availabilityError) { $('#when-error').textContent = 'No se ha podido cargar la disponibilidad. Inténtalo más tarde.'; $('#next').disabled = true; }
+  else if (!state.date) { $('#when-error').textContent = 'No hay horarios disponibles en este momento.'; $('#next').disabled = true; }
   renderWhen();
 })();
