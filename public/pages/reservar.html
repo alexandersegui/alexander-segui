@@ -30,24 +30,8 @@
       <form id="booking" novalidate>
         <p class="progress" id="progress" aria-live="polite"></p>
 
-        <section class="step" data-step="1">
-          <h2 tabindex="-1">¿Dónde será la visita?</h2>
-          <div class="field-row field-row-postal">
-            <div class="field">
-              <label for="postal">Código postal</label>
-              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
-            </div>
-            <div class="field">
-              <label for="locality">Localidad</label>
-              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
-              <datalist id="town-list"></datalist>
-            </div>
-          </div>
-          <p class="area-status" id="area-status" role="status"></p>
-        </section>
-
         <section class="step" data-step="2" hidden>
-          <h2 tabindex="-1">Elige la sesión, el día y la hora</h2>
+          <h2 tabindex="-1">¿Dónde será la visita?</h2>
           <fieldset class="durations">
             <legend>Duración</legend>
             <div class="duration-options" id="durations"></div>
@@ -69,6 +53,22 @@
             <div id="slots" class="slots" aria-live="polite"></div>
           </div>
           <p class="field-error" id="when-error" role="alert"></p>
+        </section>
+
+        <section class="step" data-step="1">
+          <h2 tabindex="-1">Elige la sesión, el día y la hora</h2>
+          <div class="field-row field-row-postal">
+            <div class="field">
+              <label for="postal">Código postal</label>
+              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
+            </div>
+            <div class="field">
+              <label for="locality">Localidad</label>
+              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
+              <datalist id="town-list"></datalist>
+            </div>
+          </div>
+          <p class="area-status" id="area-status" role="status"></p>
         </section>
 
         <section class="step" data-step="3" hidden>
