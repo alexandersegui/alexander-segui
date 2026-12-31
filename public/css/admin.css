@@ -147,3 +147,27 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
 .admin-login-card input:focus-visible { outline: 3px solid var(--slate-light); outline-offset: 2px; }
 #admin-login-error { min-height: 1.3rem; color: var(--danger); font-size: .9rem; }
 .admin-login-card button { justify-self: start; min-width: 8rem; }
+
+
+/* Availability settings */
+.availability-settings { max-width: 58rem; }
+.availability-settings > p { margin-block: .6rem 1rem; color: var(--slate-text); }
+.availability-settings hr { margin-block: 2rem; border: 0; border-top: 1px solid var(--line); }
+.availability-settings form { display: grid; gap: .85rem; max-width: 42rem; margin-block: 1rem; }
+.availability-settings form > label, .availability-day { display: grid; gap: .35rem; font-weight: 550; }
+.availability-settings input:not([type=checkbox]), .availability-settings select {
+  width: 100%; min-height: 2.8rem; padding: .55rem .7rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit;
+}
+.availability-settings input[type=checkbox] { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.availability-day { display: grid; grid-template-columns: 7rem minmax(0,1fr); align-items: center; gap: 1rem; }
+.availability-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.availability-options label { display: grid; gap: .35rem; font-size: .9rem; }
+.availability-entry { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.availability-entry span { overflow-wrap: anywhere; }
+#availability-message { min-height: 1.5rem; margin-top: 1rem; color: var(--navy); font-weight: 600; }
+@media (max-width: 56rem) {
+  .availability-options { grid-template-columns: 1fr; }
+  .availability-day { grid-template-columns: 1fr; gap: .25rem; }
+  .availability-entry { align-items: flex-start; flex-direction: column; }
+}
