@@ -50,7 +50,7 @@ export default async (req: Request) => {
   const [hour, minute] = time.split(':').map(Number);
   const calendarCheck = new Date(Date.UTC(year, month - 1, day));
   if (calendarCheck.getUTCFullYear() !== year || calendarCheck.getUTCMonth() !== month - 1 ||
-      calendarCheck.getUTCDate() !== day || hour > 23 || minute > 59 || minute % 30 !== 0) {
+      calendarCheck.getUTCDate() !== day || hour > 23 || minute > 59) {
     return json(400, { error: 'Fecha u hora no válida.' });
   }
 
@@ -70,7 +70,6 @@ export default async (req: Request) => {
       get('hour') !== hour || get('minute') !== minute) {
     return json(400, { error: 'Esa hora local no existe por el cambio horario. Elige otra.' });
   }
-  if (start.getTime() < Date.now() + 120 * 60000) return json(400, { error: 'La hora elegida ya no está disponible.' });
 
   // Enforce the live admin-configured availability on the server as well.
   const apiHeaders = { apikey: key };
