@@ -14,7 +14,22 @@
 </head>
 <body class="admin">
   <a class="skip" href="#vista">Ir al contenido</a>
-  <aside class="side">
+  <main id="admin-login" class="admin-login" hidden>
+    <section class="admin-login-card">
+      <p class="admin-login-brand">Alexander Segui Fisioterapia</p>
+      <h1>Acceso de administración</h1>
+      <p>Introduce las credenciales de administrador para gestionar citas y clientes.</p>
+      <form id="admin-login-form">
+        <label for="admin-email">Usuario / correo electrónico</label>
+        <input id="admin-email" name="email" type="email" value="fisioterapia@alexandersegui.es" autocomplete="username" required>
+        <label for="admin-password">Contraseña</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+        <p id="admin-login-error" role="alert"></p>
+        <button class="button" type="submit">Entrar</button>
+      </form>
+    </section>
+  </main>
+  <aside class="side" hidden>
     <p class="side-brand" data-asset="logoLight">Alexander Segui Fisioterapia</p>
     <nav id="admin-nav" aria-label="Administración">
       <a href="#resumen">Resumen</a>
@@ -24,7 +39,7 @@
     </nav>
     <a class="side-exit" href="/">Volver a la página principal</a>
   </aside>
-  <main class="panel">
+  <main class="panel" hidden>
     <p class="preview-note"><strong>Panel privado.</strong> Los datos se cargan desde la base de datos.</p>
     <div id="vista" tabindex="-1"></div>
   </main>
