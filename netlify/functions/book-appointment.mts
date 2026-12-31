@@ -73,7 +73,7 @@ export default async (req: Request) => {
   const base = duration === 30 ? 3000 : 5000;
   const travel = area[1] * 1000;
   const headers = {
-    apikey: key, authorization: `Bearer ${key}`,
+    apikey: key,
     'content-type': 'application/json', prefer: 'return=representation',
   };
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/create_booking`, {
