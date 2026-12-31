@@ -57,7 +57,7 @@ async function loadAppointments() {
   });
 }
 
-try { await loadAppointments(); await loadCalendarAvailability(); } catch (error) {
+try { await loadAppointments(); await loadCalendarAvailability(); await loadCustomers(); } catch (error) {
   document.body.innerHTML = '<main style="max-width:600px;margin:10vh auto;padding:24px;font:16px system-ui"><h1>No se han podido cargar las citas</h1><p>Comprueba la conexión y los permisos de Supabase. No se mostrarán datos ficticios.</p></main>';
   throw error;
 }
@@ -274,6 +274,51 @@ function viewRequests() {
 
 function viewConfirmed() {
   return [heading('Citas confirmadas'), requestList(upcoming('confirmed'), 'No hay citas confirmadas próximamente.')];
+}
+
+let customerRecords = [];
+async function loadCustomers() {
+  const {data,error}=await supabase.from('customers').select('id,first_name,surname,phone,address,locality,postal_code,created_at').order('created_at',{ascending:false});
+  if(error) throw error;
+  customerRecords=data||[];
+}
+function viewCustomers() {
+  const search=h('input',{id:'customer-search',type:'search',placeholder:'Buscar por nombre, teléfono, localidad o código postal',autocomplete:'off'});
+  const count=h('p',{class:'customer-count'},`${customerRecords.length} clientes registrados`);
+  const list=h('div',{id:'customer-results',class:'customer-list'});
+  function draw(query='') {
+    const term=query.trim().toLocaleLowerCase('es');
+    const filtered=customerRecords.filter(x=>[`${x.first_name} ${x.surname}`,x.phone,x.locality,x.postal_code,x.address].join(' ').toLocaleLowerCase('es').includes(term));
+    count.textContent=`${filtered.length} de ${customerRecords.length} clientes`;
+    list.replaceChildren(...filtered.map(customer=>{
+      const visits=appointments.filter(a=>a.client.id===customer.id).sort(byTime);
+      const town=towns.find(t=>t.postalCode===customer.postal_code);
+      return h('article',{class:'customer-card'},
+        h('div',{class:'customer-main'},
+          h('div',null,h('h3',null,`${customer.first_name} ${customer.surname}`),h('p',null,customer.phone),h('p',null,`${customer.postal_code} · ${customer.locality||town?.name||'Localidad no indicada'}`)),
+          h('span',{class:'customer-visits'},`${visits.length} ${visits.length===1?'cita':'citas'}`)),
+        h('div',{class:'customer-actions'},button('Ver ficha',()=>openCustomer(customer,visits))));
+    }));
+    if(!filtered.length) list.append(h('p',{class:'empty'},term?'No hay clientes que coincidan con la búsqueda.':'Todavía no hay clientes registrados.'));
+  }
+  search.addEventListener('input',()=>draw(search.value));
+  draw();
+  return [heading('Clientes'),h('p',{class:'empty'},'Registro de clientes guardados en la base de datos. Desde aquí puedes consultar sus datos y su historial de citas.'),search,count,list];
+}
+function openCustomer(customer,visits) {
+  const town=towns.find(t=>t.postalCode===customer.postal_code);
+  const rows=[
+    ['Nombre',`${customer.first_name} ${customer.surname}`],
+    ['Teléfono',customer.phone],
+    ['Dirección',customer.address],
+    ['Localidad',customer.locality||town?.name||'—'],
+    ['Código postal',customer.postal_code],
+    ['Cliente desde',customer.created_at?new Date(customer.created_at).toLocaleDateString('es-ES'):'—'],
+  ];
+  showDialog(`${customer.first_name} ${customer.surname}`,null,
+    h('dl',{class:'detail-list'},rows.map(([label,value])=>h('div',null,h('dt',null,label),h('dd',null,value||'—')))),
+    h('h3',null,'Historial de citas'),
+    visits.length?h('div',{class:'customer-history'},visits.map(a=>h('button',{type:'button',class:'agenda-row',onclick:()=>openDetail(a)},h('span',null,`${capitalise(longDate(a.date))} · ${timeRange(a)}`),h('strong',null,STATUS[a.status]||a.status),h('span',null,money(a.total))))):h('p',{class:'empty'},'Este cliente todavía no tiene citas registradas.'));
 }
 
 // --- Calendar ---------------------------------------------------------------
@@ -597,7 +642,7 @@ function viewAvailability() {
 }
 
 // --- Routing ----------------------------------------------------------------
-const views = { resumen: viewSummary, calendario: viewCalendar, solicitudes: viewRequests, confirmadas: viewConfirmed, configuracion: viewAvailability };
+const views = { resumen: viewSummary, calendario: viewCalendar, solicitudes: viewRequests, confirmadas: viewConfirmed, clientes: viewCustomers, configuracion: viewAvailability };
 
 let current = 'resumen';
 
