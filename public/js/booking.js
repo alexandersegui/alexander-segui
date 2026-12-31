@@ -44,9 +44,31 @@ function showArea(result, force) {
 
 function onAreaInput(e) {
   if (e.target === postal) {
-    postal.value = postal.value.replace(/\D/g, '');
+    postal.value = postal.value.replace(/\D/g, '').slice(0, 5);
     fillTownList();
+    const area = serviceAreas.find((a) => a.postalCode === postal.value);
+    // A postcode with one covered town identifies the locality unambiguously.
+    if (postal.value.length === 5 && area?.towns.length === 1) {
+      locality.value = area.towns[0].name;
+    } else if (postal.value.length === 5 && area && locality.value) {
+      const current = towns.find((t) => t.postalCode === postal.value &&
+        (t.name.toLowerCase() === locality.value.trim().toLowerCase() ||
+         (t.aliases || []).some((alias) => alias.toLowerCase() === locality.value.trim().toLowerCase())));
+      if (!current) locality.value = '';
+    }
+  } else {
+    const typed = locality.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const match = towns.find((t) => {
+      const name = t.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const aliases = (t.aliases || []).map((a) => a.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+      return typed && (name === typed || aliases.includes(typed));
+    });
+    if (match) {
+      postal.value = match.postalCode;
+      fillTownList();
+    }
   }
+
   const result = checkArea(postal.value, locality.value);
   // While the town is still being typed, a mismatch would be premature.
   if (result.status === 'mismatch' && e.type === 'input' && e.target === locality) {
