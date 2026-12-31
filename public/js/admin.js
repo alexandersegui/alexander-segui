@@ -1,3 +1,54 @@
+import { supabase } from './supabase.js';
+
+async function requireAdmin() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user?.email?.toLowerCase() === 'fisioterapia@alexandersegui.es') return true;
+
+  document.body.innerHTML = '';
+  const main = document.createElement('main');
+  main.style.cssText = 'max-width:440px;margin:10vh auto;padding:32px;font:16px/1.5 system-ui;color:#123;background:#fff;border-radius:16px';
+  const title = document.createElement('h1');
+  title.textContent = 'Acceso de administración';
+  const intro = document.createElement('p');
+  intro.textContent = 'Inicia sesión con la cuenta autorizada de Alexander Segui Fisioterapia.';
+  const form = document.createElement('form');
+  const emailLabel = document.createElement('label');
+  emailLabel.textContent = 'Correo electrónico';
+  emailLabel.style.display = 'block';
+  const email = document.createElement('input');
+  email.type = 'email'; email.required = true; email.autocomplete = 'username';
+  email.value = 'fisioterapia@alexandersegui.es';
+  email.style.cssText = 'display:block;width:100%;box-sizing:border-box;padding:12px;margin:6px 0 16px';
+  emailLabel.append(email);
+  const passLabel = document.createElement('label');
+  passLabel.textContent = 'Contraseña';
+  passLabel.style.display = 'block';
+  const password = document.createElement('input');
+  password.type = 'password'; password.required = true; password.autocomplete = 'current-password';
+  password.style.cssText = 'display:block;width:100%;box-sizing:border-box;padding:12px;margin:6px 0 16px';
+  passLabel.append(password);
+  const submit = document.createElement('button');
+  submit.type = 'submit'; submit.textContent = 'Entrar';
+  submit.style.cssText = 'padding:12px 22px;background:#006b50;color:white;border:0;border-radius:8px;font-weight:600';
+  const message = document.createElement('p');
+  message.setAttribute('role','alert');
+  form.append(emailLabel, passLabel, submit, message);
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault(); submit.disabled = true; message.textContent = 'Comprobando acceso…';
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.value.trim(), password: password.value });
+    if (error || data.user?.email?.toLowerCase() !== 'fisioterapia@alexandersegui.es') {
+      if (data.session) await supabase.auth.signOut();
+      message.textContent = 'No se ha podido validar el acceso. Comprueba el correo y la contraseña.';
+      submit.disabled = false; password.value = ''; return;
+    }
+    location.reload();
+  });
+  main.append(title, intro, form);
+  document.body.append(main);
+  return false;
+}
+
+if (await requireAdmin()) {
 import { appointments, settings } from './fixtures.js';
 import { quote, money, freeSlots, holdsSlot, isPast, closedReason, workingIntervals, blocksOn } from './booking-rules.js';
 import { today, addDays, addMonths, startOfWeek, startOfMonth, daysInMonth, weekday, hhmm, longDate, shortDate, monthName, weekdayShort, dayNumber, capitalise } from './dates.js';
@@ -364,3 +415,5 @@ window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0 });
 });
 render();
+
+}
