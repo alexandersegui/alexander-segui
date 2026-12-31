@@ -1,0 +1,285 @@
+import { appointments, towns, serviceAreas, settings } from './fixtures.js';
+import { quote, money, checkArea, freeSlots } from './booking-rules.js';
+import { today, addDays, addMonths, startOfMonth, daysInMonth, weekday, hhmm, longDate, monthName, dayNumber, capitalise } from './dates.js';
+import { countries, toInternational } from './countries.js';
+import { h, $, $$ } from './dom.js';
+import { applyAssets } from './assets.js';
+
+applyAssets();
+
+const STEPS = ['Zona', 'Día y hora', 'Tus datos', 'Revisión'];
+const lastDay = addDays(today(), settings.horizonDays);
+const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
+
+const value = (id) => $(`#${id}`).value.trim();
+const slotsFor = (date) => freeSlots(date, state.duration, appointments);
+
+function firstFreeDay() {
+  for (let d = today(); d <= lastDay; d = addDays(d, 1)) if (slotsFor(d).length) return d;
+  return null;
+}
+
+// --- Step 1: service area ---------------------------------------------------
+const postal = $('#postal');
+const locality = $('#locality');
+const areaStatus = $('#area-status');
+
+function fillTownList() {
+  const area = serviceAreas.find((a) => a.postalCode === postal.value.trim());
+  $('#town-list').replaceChildren(...(area ? area.towns : towns).map((t) => h('option', { value: t.name })));
+}
+
+function showArea(result, force) {
+  state.town = result.status === 'ok' ? result.town : null;
+  const quiet = result.status === 'incomplete' && result.field === 'postal' && !force;
+  areaStatus.dataset.status = result.status;
+  areaStatus.textContent = quiet
+    ? ''
+    : result.status === 'ok'
+      ? `Llegamos a ${result.town.name}. ${result.town.surcharge ? `El desplazamiento cuesta ${money(result.town.surcharge)}.` : 'El desplazamiento está incluido.'}`
+      : result.message;
+  $('#next').disabled = result.status === 'out';
+  renderSummary();
+}
+
+function onAreaInput(e) {
+  if (e.target === postal) {
+    postal.value = postal.value.replace(/\D/g, '');
+    fillTownList();
+  }
+  const result = checkArea(postal.value, locality.value);
+  // While the town is still being typed, a mismatch would be premature.
+  if (result.status === 'mismatch' && e.type === 'input' && e.target === locality) {
+    showArea({ status: 'incomplete', message: '' }, true);
+    return;
+  }
+  showArea(result, false);
+}
+for (const input of [postal, locality]) {
+  input.addEventListener('input', onAreaInput);
+  input.addEventListener('change', onAreaInput);
+}
+
+// --- Step 2: duration, day and time ----------------------------------------
+function renderDurations() {
+  $('#durations').replaceChildren(
+    ...[30, 60].map((m) =>
+      h('label', { class: 'duration' },
+        h('input', { type: 'radio', name: 'duration', value: m, checked: state.duration === m, onchange: () => setDuration(m) }),
+        `${m} minutos`,
+        h('strong', null, money(quote(state.town, m).total)))),
+  );
+}
+
+function setDuration(minutes) {
+  state.duration = minutes;
+  const free = state.date ? slotsFor(state.date) : [];
+  if (!free.includes(state.time)) state.time = null;
+  if (!free.length) pickDate(firstFreeDay());
+  renderWhen();
+}
+
+function pickDate(date) {
+  state.date = date;
+  state.time = null;
+  if (date) state.month = startOfMonth(date);
+}
+
+function renderWhen() {
+  $('#month-label').textContent = capitalise(monthName(state.month));
+  $('#prev-month').disabled = state.month <= startOfMonth(today());
+  $('#next-month').disabled = state.month >= startOfMonth(lastDay);
+
+  const days = [];
+  for (let i = 0; i < daysInMonth(state.month); i += 1) {
+    const date = addDays(state.month, i);
+    const free = slotsFor(date).length > 0;
+    days.push(
+      h('button', {
+        type: 'button',
+        class: 'day',
+        'data-date': date,
+        disabled: !free,
+        'aria-pressed': String(date === state.date),
+        'aria-label': `${longDate(date)}${free ? '' : ', sin huecos'}`,
+        style: i === 0 ? { gridColumnStart: String(weekday(date)) } : {},
+        onclick: () => {
+          pickDate(date);
+          renderWhen();
+          $(`[data-date="${date}"]`).focus();
+        },
+      }, dayNumber(date)),
+    );
+  }
+  $('#month-grid').replaceChildren(...days);
+  renderSlots();
+  renderSummary();
+}
+
+function renderSlots() {
+  const box = $('#slots');
+  if (!state.date) {
+    box.replaceChildren(h('p', null, 'Ahora mismo no hay huecos libres para esta duración. Prueba con la otra.'));
+    return;
+  }
+  const free = slotsFor(state.date);
+  const group = (title, list) =>
+    list.length > 0 && [
+      h('h4', null, title),
+      h('div', { class: 'slot-list' }, list.map((t) =>
+        h('button', {
+          type: 'button',
+          class: 'slot',
+          'data-time': t,
+          'aria-pressed': String(t === state.time),
+          onclick: () => {
+            state.time = t;
+            $('#when-error').textContent = '';
+            $$('.slot').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.time) === t)));
+            renderSummary();
+          },
+        }, hhmm(t)))),
+    ];
+  box.replaceChildren(
+    ...[
+      h('h3', null, capitalise(longDate(state.date))),
+      group('Mañana', free.filter((t) => t < 900)),
+      group('Tarde', free.filter((t) => t >= 900)),
+    ].flat().filter(Boolean),
+  );
+}
+
+$('#prev-month').addEventListener('click', () => { state.month = addMonths(state.month, -1); renderWhen(); });
+$('#next-month').addEventListener('click', () => { state.month = addMonths(state.month, 1); renderWhen(); });
+
+// --- Step 3: personal details ----------------------------------------------
+$('#prefix').append(...countries.map((c) => h('option', { value: c.iso, selected: c.iso === 'ES' }, `${c.flag} ${c.name} (+${c.code})`)));
+
+function setError(id, message) {
+  const input = $(`#${id}`);
+  $(`#${id}-error`).textContent = message;
+  if (message) input.setAttribute('aria-invalid', 'true');
+  else input.removeAttribute('aria-invalid');
+  return message ? input : null;
+}
+
+function checkDetails() {
+  const phone = toInternational($('#prefix').value, value('phone'));
+  const bad = [
+    setError('first-name', value('first-name') ? '' : 'Escribe tu nombre.'),
+    setError('surname', value('surname') ? '' : 'Escribe tus apellidos.'),
+    setError('phone', phone ? '' : 'Revisa el número: no es válido para el prefijo elegido.'),
+    setError('address', value('address').length > 5 ? '' : 'Escribe la calle, el número y, si hace falta, el piso.'),
+  ].filter(Boolean);
+  if (bad.length) bad[0].focus();
+  return bad.length === 0;
+}
+
+// --- Step 4: review ---------------------------------------------------------
+function reviewRows() {
+  const q = quote(state.town, state.duration);
+  return [
+    ['Fecha', capitalise(longDate(state.date))],
+    ['Hora', `${hhmm(state.time)} a ${hhmm(state.time + state.duration)}`],
+    ['Nombre', `${value('first-name')} ${value('surname')}`],
+    ['Teléfono', toInternational($('#prefix').value, value('phone'))],
+    ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
+    ['Precio total', money(q.total)],
+  ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
+}
+
+function renderSummary() {
+  const { town, duration, date, time } = state;
+  const line = (label, text, cls) => h('div', { class: cls }, h('dt', null, label), h('dd', { class: text ? null : 'empty' }, text || 'Sin elegir'));
+  const q = town && quote(town, duration);
+  $('#summary').replaceChildren(
+    ...[
+      h('h2', null, 'Tu cita'),
+      h('dl', null,
+        line('Localidad', town && town.name),
+        line('Duración', state.step > 1 && `${duration} minutos`),
+        line('Día', state.step > 1 && date && capitalise(longDate(date))),
+        line('Hora', time != null && hhmm(time))),
+      q && state.step > 1 && h('dl', { class: 'breakdown' },
+        line('Sesión de fisioterapia', money(q.base)),
+        line('Desplazamiento', money(q.surcharge)),
+        line('Precio total', money(q.total), 'total')),
+    ].filter(Boolean),
+  );
+}
+
+// --- Navigation -------------------------------------------------------------
+function goTo(step, focus = true) {
+  state.step = step;
+  $$('.step').forEach((el) => { el.hidden = Number(el.dataset.step) !== step; });
+  $('#progress').textContent = `Paso ${step} de ${STEPS.length}: ${STEPS[step - 1]}`;
+  $('#back').hidden = step === 1;
+  $('#next').textContent = step === STEPS.length ? 'Enviar solicitud' : 'Continuar';
+
+  if (step === 2) {
+    if (!state.date) pickDate(firstFreeDay());
+    renderDurations();
+    renderWhen();
+  }
+  if (step === 3) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
+  if (step === 4) $('#review').replaceChildren(...reviewRows());
+  renderSummary();
+  if (focus) {
+    const heading = $(`[data-step="${step}"] h2`);
+    heading.focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  }
+}
+
+const canLeave = {
+  1() {
+    const result = checkArea(postal.value, locality.value);
+    showArea(result, true);
+    if (result.status !== 'ok') (result.field === 'postal' ? postal : locality).focus();
+    return result.status === 'ok';
+  },
+  2() {
+    const ok = state.date && state.time != null;
+    $('#when-error').textContent = ok ? '' : 'Elige una hora para continuar.';
+    return ok;
+  },
+  3: checkDetails,
+  4() {
+    const missing = setError('privacy', $('#privacy').checked ? '' : 'Necesitamos tu aceptación para gestionar la cita.');
+    if (missing) missing.focus();
+    return !missing;
+  },
+};
+
+$('#booking').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!canLeave[state.step]()) return;
+  if (state.step < STEPS.length) {
+    goTo(state.step + 1);
+    return;
+  }
+  // The slot may have gone while the form was being filled in.
+  if (!slotsFor(state.date).includes(state.time)) {
+    state.time = null;
+    goTo(2);
+    $('#when-error').textContent = 'Esa hora acaba de dejar de estar disponible. Elige otra, por favor.';
+    return;
+  }
+  $('#done-review').replaceChildren(...reviewRows());
+  $('#booking').hidden = true;
+  $('#summary').hidden = true;
+  $('#done').hidden = false;
+  $('#done h2').focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+});
+$('#back').addEventListener('click', () => goTo(state.step - 1));
+
+// --- Start ------------------------------------------------------------------
+const requested = towns.find((t) => t.id === new URLSearchParams(location.search).get('localidad'));
+if (requested) {
+  postal.value = requested.postalCode;
+  locality.value = requested.name;
+}
+fillTownList();
+goTo(1, false);
+showArea(checkArea(postal.value, locality.value), false);

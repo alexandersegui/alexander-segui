@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservar una cita | Alexander Segui Fisioterapia</title>
+  <meta name="description" content="Reserva una sesión de fisioterapia a domicilio con Alexander Segui.">
+  <meta name="theme-color" content="#00263a">
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/booking.css">
+  <script type="module" src="/js/booking.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+
+  <header class="site-header">
+    <div class="wrap site-header-row">
+      <a class="brand" href="/" data-asset="logo">Alexander Segui <span>Fisioterapia</span></a>
+      <a class="back-home" href="/">Volver al inicio</a>
+    </div>
+  </header>
+
+  <main class="wrap booking" id="contenido">
+    <p class="preview-note"><strong>Vista previa.</strong> Los horarios son de ejemplo y las solicitudes todavía no se envían.</p>
+    <h1>Reservar una cita</h1>
+
+    <div class="booking-grid">
+      <form id="booking" novalidate>
+        <p class="progress" id="progress" aria-live="polite"></p>
+
+        <section class="step" data-step="1">
+          <h2 tabindex="-1">¿Dónde será la visita?</h2>
+          <div class="field-row field-row-postal">
+            <div class="field">
+              <label for="postal">Código postal</label>
+              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
+            </div>
+            <div class="field">
+              <label for="locality">Localidad</label>
+              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
+              <datalist id="town-list"></datalist>
+            </div>
+          </div>
+          <p class="area-status" id="area-status" role="status"></p>
+        </section>
+
+        <section class="step" data-step="2" hidden>
+          <h2 tabindex="-1">Elige la sesión, el día y la hora</h2>
+          <fieldset class="durations">
+            <legend>Duración</legend>
+            <div class="duration-options" id="durations"></div>
+          </fieldset>
+          <div class="when">
+            <div>
+              <div class="month-head">
+                <button type="button" class="icon-button" id="prev-month" aria-label="Mes anterior">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>
+                </button>
+                <h3 id="month-label" aria-live="polite"></h3>
+                <button type="button" class="icon-button" id="next-month" aria-label="Mes siguiente">
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6"/></svg>
+                </button>
+              </div>
+              <div class="month-weekdays" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+              <div class="month-grid" id="month-grid"></div>
+            </div>
+            <div id="slots" class="slots" aria-live="polite"></div>
+          </div>
+          <p class="field-error" id="when-error" role="alert"></p>
+        </section>
+
+        <section class="step" data-step="3" hidden>
+          <h2 tabindex="-1">Tus datos</h2>
+          <div class="field-row">
+            <div class="field">
+              <label for="first-name">Nombre</label>
+              <input id="first-name" autocomplete="given-name" aria-describedby="first-name-error">
+              <p class="field-error" id="first-name-error"></p>
+            </div>
+            <div class="field">
+              <label for="surname">Apellidos</label>
+              <input id="surname" autocomplete="family-name" aria-describedby="surname-error">
+              <p class="field-error" id="surname-error"></p>
+            </div>
+          </div>
+          <div class="field-row field-row-phone">
+            <div class="field">
+              <label for="prefix">Prefijo</label>
+              <select id="prefix" autocomplete="tel-country-code"></select>
+            </div>
+            <div class="field">
+              <label for="phone">Número de teléfono</label>
+              <input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" aria-describedby="phone-error">
+              <p class="field-error" id="phone-error"></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="address">Dirección completa</label>
+            <input id="address" autocomplete="street-address" aria-describedby="address-hint address-error">
+            <p class="field-hint" id="address-hint"></p>
+            <p class="field-error" id="address-error"></p>
+          </div>
+        </section>
+
+        <section class="step" data-step="4" hidden>
+          <h2 tabindex="-1">Revisa tu solicitud</h2>
+          <dl class="review" id="review"></dl>
+          <div class="checks">
+            <label class="check">
+              <input type="checkbox" id="privacy" aria-describedby="privacy-error">
+              <span>Acepto que Alexander Segui Fisioterapia use estos datos para gestionar mi cita.</span>
+            </label>
+            <p class="field-error" id="privacy-error"></p>
+            <label class="check">
+              <input type="checkbox" id="whatsapp">
+              <span>Quiero recibir avisos sobre mis citas por WhatsApp. <em>Opcional</em></span>
+            </label>
+          </div>
+        </section>
+
+        <div class="step-actions">
+          <button type="button" class="button button-quiet" id="back" hidden>Atrás</button>
+          <button type="submit" class="button" id="next">Continuar</button>
+        </div>
+      </form>
+
+      <section class="done" id="done" hidden>
+        <h2 tabindex="-1">Has completado el recorrido de la reserva</h2>
+        <p>Esto es una vista previa: la solicitud no se ha enviado ni guardado, y el hueco sigue libre. Así quedaría la cita:</p>
+        <dl class="review" id="done-review"></dl>
+        <p><a class="button" href="/">Volver al inicio</a></p>
+      </section>
+
+      <aside class="summary" id="summary" aria-label="Resumen de la cita"></aside>
+    </div>
+  </main>
+
+  <footer class="site-footer site-footer-slim">
+    <div class="wrap">
+      <div class="footer-base">
+        <p>Alexander Segui Fisioterapia</p>
+        <a class="admin-link" href="/admin">Acceso administrador</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
