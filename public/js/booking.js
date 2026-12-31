@@ -1,5 +1,5 @@
-import { appointments, towns, serviceAreas, settings } from './fixtures.js';
-import { quote, money, checkArea, freeSlots } from './booking-rules.js';
+import { towns, serviceAreas, settings } from './fixtures.js';
+import { quote, money, checkArea } from './booking-rules.js';
 import { today, addDays, addMonths, startOfMonth, daysInMonth, weekday, hhmm, longDate, monthName, dayNumber, capitalise } from './dates.js';
 import { countries, toInternational } from './countries.js';
 import { h, $, $$ } from './dom.js';
@@ -8,11 +8,50 @@ import { applyAssets } from './assets.js';
 applyAssets();
 
 const STEPS = ['Zona', 'Día y hora', 'Tus datos', 'Revisión'];
-const lastDay = addDays(today(), settings.horizonDays);
+let availability = null;
+let availabilityError = false;
+let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 15 };
+let booked = [], blocks = [], overrides = [];
+const lastDay = addDays(today(), 60);
 const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
-
 const value = (id) => $(`#${id}`).value.trim();
-const slotsFor = (date) => freeSlots(date, state.duration, appointments);
+const localParts = value => {
+  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
+  const get = type => parts.find(p=>p.type===type)?.value;
+  return {date:`${get('year')}-${get('month')}-${get('day')}`,minutes:Number(get('hour'))*60+Number(get('minute'))};
+};
+function intervalsFor(date) {
+  const override=overrides.find(x=>x.service_date===date);
+  if(override) return override.is_closed?[]:(override.intervals||[]).map(x=>x.map(Number));
+  const wd=weekday(date)%7;
+  return (availability?.settings?.weekly_schedule?.[String(wd)]||[]).map(x=>x.map(Number));
+}
+function slotsFor(date) {
+  if(!availability||date<today()||date>addDays(today(),dynamicSettings.horizonDays)) return [];
+  const nowParts=localParts(new Date().toISOString());
+  const earliest=date===nowParts.date?nowParts.minutes+dynamicSettings.minNotice:0;
+  const existing=booked.filter(x=>x.date===date);
+  const blocked=blocks.filter(x=>x.date===date);
+  const result=[];
+  for(const [open,close] of intervalsFor(date)) for(let start=open;start+state.duration<=close;start+=dynamicSettings.slotStep) {
+    const end=start+state.duration;
+    const clash=existing.some(a=>start<a.end+dynamicSettings.buffer&&end>a.start-dynamicSettings.buffer)||blocked.some(b=>start<b.end&&end>b.start);
+    if(!clash&&start>=earliest) result.push(start);
+  }
+  return result;
+}
+async function loadAvailability() {
+  try {
+    const response=await fetch('/.netlify/functions/availability',{headers:{accept:'application/json'}});
+    if(!response.ok) throw new Error('availability');
+    availability=await response.json();
+    const s=availability.settings||{};
+    dynamicSettings={horizonDays:Math.min(60,Number(s.booking_horizon_days)||60),minNotice:Number(s.min_notice_minutes??120),slotStep:Number(s.slot_step_minutes??30),buffer:Number(s.buffer_minutes??15)};
+    overrides=availability.overrides||[];
+    booked=(availability.appointments||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
+    blocks=(availability.blocks||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
+  } catch { availabilityError=true; }
+}
 
 function firstFreeDay() {
   for (let d = today(); d <= lastDay; d = addDays(d, 1)) if (slotsFor(d).length) return d;
@@ -273,9 +312,15 @@ const canLeave = {
   },
 };
 
-$('#booking').addEventListener('submit', (e) => {
+$('#booking').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!canLeave[state.step]()) return;
+  if (state.step === 1 && !availability) {
+    $('#area-status').textContent = 'Consultando disponibilidad…';
+    await loadAvailability();
+    if (availabilityError) { $('#area-status').textContent = 'No se ha podido consultar el calendario. Inténtalo más tarde.'; return; }
+    $('#area-status').textContent = 'Disponibilidad actualizada.';
+  }
   if (state.step < STEPS.length) {
     goTo(state.step + 1);
     return;
