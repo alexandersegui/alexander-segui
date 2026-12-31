@@ -68,4 +68,5 @@ function drawMap() {
   window.addEventListener('resize', () => map.invalidateSize());
 }
 
-
+// Initialise the decorative service-area map after the page markup is ready.
+drawMap();
