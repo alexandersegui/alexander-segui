@@ -132,3 +132,18 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
   .request-actions { grid-column: 1 / -1; }
 }
 #vista:focus { outline: none; }
+
+
+/* Authentication screen */
+.admin [hidden] { display: none !important; }
+.admin-login { grid-column: 1 / -1; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: var(--tint); }
+.admin-login-card { width: min(100%, 28rem); padding: clamp(1.5rem, 5vw, 2.5rem); background: var(--white); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 1.5rem 4rem rgb(0 38 58 / .09); }
+.admin-login-brand { color: var(--navy); font-weight: 650; }
+.admin-login-card h1 { margin-top: 1.5rem; font-size: 1.9rem; }
+.admin-login-card > p:not(.admin-login-brand) { margin-top: .6rem; color: var(--slate-text); }
+.admin-login-card form { display: grid; gap: .55rem; margin-top: 1.5rem; }
+.admin-login-card label { margin-top: .5rem; font-weight: 600; }
+.admin-login-card input { width: 100%; min-height: 3rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); }
+.admin-login-card input:focus-visible { outline: 3px solid var(--slate-light); outline-offset: 2px; }
+#admin-login-error { min-height: 1.3rem; color: var(--danger); font-size: .9rem; }
+.admin-login-card button { justify-self: start; min-width: 8rem; }
