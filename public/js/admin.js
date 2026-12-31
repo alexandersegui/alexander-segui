@@ -129,6 +129,9 @@ async function openDayAvailability(kind) {
       } else {
         const a=$('#calendar-block-start').value,b=$('#calendar-block-end').value;
         if(!a||!b||b<=a) throw new Error('La hora final debe ser posterior a la inicial.');
+        const startMinutes=Number(a.slice(0,2))*60+Number(a.slice(3,5)),endMinutes=Number(b.slice(0,2))*60+Number(b.slice(3,5));
+        const conflicts=appointments.filter(x=>x.date===date&&holdsSlot(x)&&startMinutes<endOf(x)&&endMinutes>x.start);
+        if(conflicts.length) throw new Error('Esta franja coincide con '+conflicts.length+' cita(s) ya reservada(s). Modifica o cancela esas citas antes de bloquearla.');
         const startAt=new Date(date+'T'+a+':00'),endAt=new Date(date+'T'+b+':00');
         const {error}=await supabase.from('availability_blocks').insert({starts_at:startAt.toISOString(),ends_at:endAt.toISOString(),reason:$('#calendar-block-reason').value.trim()||'No disponible'});
         if(error) throw error;
