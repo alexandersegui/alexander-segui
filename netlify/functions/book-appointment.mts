@@ -38,7 +38,12 @@ export default async (req: Request) => {
 
   const [hour, minute] = time.split(':').map(Number);
   if (hour > 23 || minute > 59 || minute % 30 !== 0) return json(400, { error: 'Hora no válida.' });
-  const start = new Date(`${date}T${time}:00+01:00`);
+  const [year, month, day] = date.split('-').map(Number);
+  const localAsUtc = Date.UTC(year, month - 1, day, hour, minute);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(localAsUtc));
+  const part = (type: string) => Number(parts.find(p => p.type === type)?.value);
+  const offset = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute')) - localAsUtc;
+  const start = new Date(localAsUtc - offset);
   if (!Number.isFinite(start.getTime()) || start.getTime() < Date.now() + 120 * 60000) return json(400, { error: 'La hora elegida ya no está disponible.' });
   const end = new Date(start.getTime() + duration * 60000);
   const base = duration === 30 ? 3000 : 5000;
