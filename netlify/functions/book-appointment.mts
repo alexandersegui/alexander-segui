@@ -72,6 +72,53 @@ export default async (req: Request) => {
   }
   if (start.getTime() < Date.now() + 120 * 60000) return json(400, { error: 'La hora elegida ya no está disponible.' });
 
+  // Enforce the live admin-configured availability on the server as well.
+  const apiHeaders = { apikey: key };
+  const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const dayStart = new Date(Date.UTC(year, month - 1, day)).toISOString();
+  const dayEnd = new Date(Date.UTC(year, month - 1, day + 1)).toISOString();
+  const [settingsResponse, overrideResponse, blocksResponse, appointmentsResponse] = await Promise.all([
+    fetch(`${SUPABASE_URL}/rest/v1/business_settings?select=weekly_schedule,min_notice_minutes,slot_step_minutes,buffer_minutes,booking_horizon_days&id=eq.true`, { headers: apiHeaders }),
+    fetch(`${SUPABASE_URL}/rest/v1/availability_overrides?select=service_date,is_closed,intervals&service_date=eq.${date}`, { headers: apiHeaders }),
+    fetch(`${SUPABASE_URL}/rest/v1/availability_blocks?select=starts_at,ends_at&starts_at=lt.${encodeURIComponent(dayEnd)}&ends_at=gt.${encodeURIComponent(dayStart)}`, { headers: apiHeaders }),
+    fetch(`${SUPABASE_URL}/rest/v1/appointments?select=starts_at,ends_at&status=in.(pending,confirmed)&starts_at=lt.${encodeURIComponent(dayEnd)}&ends_at=gt.${encodeURIComponent(dayStart)}`, { headers: apiHeaders }),
+  ]);
+  if (![settingsResponse,overrideResponse,blocksResponse,appointmentsResponse].every(r=>r.ok)) {
+    return json(503, { error: 'No se ha podido comprobar la disponibilidad. Inténtalo más tarde.' });
+  }
+  const [settingRows, overrideRows, blockRows, appointmentRows] = await Promise.all([
+    settingsResponse.json(), overrideResponse.json(), blocksResponse.json(), appointmentsResponse.json()
+  ]);
+  const live = settingRows?.[0] || {};
+  const horizon = Math.min(60, Number(live.booking_horizon_days) || 60);
+  const minNotice = Number(live.min_notice_minutes ?? 120);
+  const buffer = Number(live.buffer_minutes ?? 15);
+  const step = Number(live.slot_step_minutes ?? 30);
+  const maxDate = new Date(Date.now() + horizon * 86400000);
+  if (start.getTime() > maxDate.getTime()) return json(400, { error: 'Esa fecha todavía no está disponible para reservas.' });
+  if (start.getTime() < Date.now() + minNotice * 60000) return json(400, { error: 'La hora elegida ya no cumple la antelación mínima.' });
+  if (minute % step !== 0) return json(400, { error: 'La hora elegida no coincide con los intervalos de reserva.' });
+  const override = overrideRows?.[0];
+  const intervals = override
+    ? (override.is_closed ? [] : (override.intervals || []).map((x:any)=>x.map(Number)))
+    : (live.weekly_schedule?.[String(dayOfWeek)] || []).map((x:any)=>x.map(Number));
+  const localStart = hour * 60 + minute;
+  const localEnd = localStart + duration;
+  const withinHours = intervals.some(([open,close]:number[]) => localStart >= open && localEnd <= close);
+  if (!withinHours) return json(409, { error: 'Ese horario ya no está disponible. Elige otro.' });
+  const toMinutes = (iso:string) => {
+    const parts = formatter.formatToParts(new Date(iso));
+    const val = (type:string) => Number(parts.find(p=>p.type===type)?.value);
+    return val('hour')*60+val('minute');
+  };
+  const overlaps = (rows:any[]) => rows.some(row => {
+    const rowStart=toMinutes(row.starts_at), rowEnd=toMinutes(row.ends_at);
+    return localStart < rowEnd + buffer && localEnd > rowStart - buffer;
+  });
+  if (overlaps(blockRows || []) || overlaps(appointmentRows || [])) {
+    return json(409, { error: 'Ese horario acaba de dejar de estar disponible. Elige otro, por favor.' });
+  }
+
   const base = duration === 30 ? 3000 : 5000;
   const travel = area[1] * 1000;
   const headers = {
