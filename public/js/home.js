@@ -63,7 +63,6 @@ function drawMap() {
     bounds.push(point);
     const marker = window.L.marker(point).addTo(map);
     marker.bindPopup(`<strong>${town.name}</strong><br>Código postal: ${town.postalCode}<br>${town.surcharge ? 'Suplemento de desplazamiento: 10 €' : 'Desplazamiento incluido'}`);
-    marker.on('click', () => choose(town.id));
   });
   if (bounds.length) map.fitBounds(bounds, { padding: [24, 24] });
   window.addEventListener('resize', () => map.invalidateSize());
