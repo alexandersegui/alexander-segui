@@ -333,8 +333,28 @@ function openEdit(a) {
   const duration = h('select', { id: 'edit-duration' }, [30, 60].map((m) => h('option', { value: m, selected: m === a.duration }, `${m} minutos`)));
   const time = h('select', { id: 'edit-time' });
   const note = h('p', { class: 'edit-note', role: 'status' });
-  const save = button('Guardar cambios', () => {
-    Object.assign(a, { date: date.value, start: Number(time.value), duration: Number(duration.value) }, quote(a.client.town, Number(duration.value)));
+  const save = button('Guardar cambios', async () => {
+    if (!date.value || !time.value) return;
+    const startMinutes = Number(time.value);
+    const minutes = Number(duration.value);
+    const startAt = new Date(`${date.value}T${hhmm(startMinutes)}:00`);
+    const endAt = new Date(startAt.getTime() + minutes * 60000);
+    const pricing = quote(a.client.town, minutes);
+    save.disabled = true;
+    const { error } = await supabase.from('appointments').update({
+      starts_at: startAt.toISOString(),
+      ends_at: endAt.toISOString(),
+      duration_minutes: minutes,
+      base_price_cents: Math.round(pricing.base * 100),
+      travel_fee_cents: Math.round(pricing.surcharge * 100),
+      updated_at: new Date().toISOString(),
+    }).eq('id', a.id);
+    if (error) {
+      save.disabled = false;
+      note.textContent = 'No se ha podido guardar. Puede que ese horario ya esté ocupado.';
+      return;
+    }
+    await loadAppointments();
     finish('Cita modificada.');
   });
 
