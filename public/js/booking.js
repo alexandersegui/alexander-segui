@@ -7,7 +7,7 @@ import { applyAssets } from './assets.js';
 
 applyAssets();
 
-const STEPS = ['Zona', 'Día y hora', 'Tus datos', 'Revisión'];
+const STEPS = ['Día y hora', 'Zona', 'Tus datos', 'Revisión'];
 let availability = null;
 let availabilityError = false;
 let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 15 };
@@ -128,7 +128,7 @@ function renderDurations() {
       h('label', { class: 'duration' },
         h('input', { type: 'radio', name: 'duration', value: m, checked: state.duration === m, onchange: () => setDuration(m) }),
         `${m} minutos`,
-        h('strong', null, money(quote(state.town, m).total)))),
+        h('strong', null, state.town ? money(quote(state.town, m).total) : 'Precio según localidad'))),
   );
 }
 
@@ -257,11 +257,11 @@ function renderSummary() {
     ...[
       h('h2', null, 'Tu cita'),
       h('dl', null,
-        line('Localidad', town && town.name),
+        line('Localidad', state.step > 1 && town && town.name),
         line('Duración', state.step > 1 && `${duration} minutos`),
         line('Día', state.step > 1 && date && capitalise(longDate(date))),
         line('Hora', time != null && hhmm(time))),
-      q && state.step > 1 && h('dl', { class: 'breakdown' },
+      q && state.step > 2 && h('dl', { class: 'breakdown' },
         line('Sesión de fisioterapia', money(q.base)),
         line('Desplazamiento', money(q.surcharge)),
         line('Precio total', money(q.total), 'total')),
@@ -277,12 +277,13 @@ function goTo(step, focus = true) {
   $('#back').hidden = step === 1;
   $('#next').textContent = step === STEPS.length ? 'Enviar solicitud' : 'Continuar';
 
-  if (step === 2) {
-    if (!state.date) pickDate(firstFreeDay());
+  if (step === 1) {
+    if (!availability && !availabilityError) loadAvailability().then(() => { if (!availabilityError) { if (!state.date) pickDate(firstFreeDay()); renderDurations(); renderWhen(); } });
+    if (!state.date && availability) pickDate(firstFreeDay());
     renderDurations();
     renderWhen();
   }
-  if (step === 3) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
+  if (step === 2 && state.town) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
   if (step === 4) $('#review').replaceChildren(...reviewRows());
   renderSummary();
   if (focus) {
@@ -293,13 +294,13 @@ function goTo(step, focus = true) {
 }
 
 const canLeave = {
-  1() {
+  2() {
     const result = checkArea(postal.value, locality.value);
     showArea(result, true);
     if (result.status !== 'ok') (result.field === 'postal' ? postal : locality).focus();
     return result.status === 'ok';
   },
-  2() {
+  1() {
     const ok = state.date && state.time != null;
     $('#when-error').textContent = ok ? '' : 'Elige una hora para continuar.';
     return ok;
@@ -342,11 +343,10 @@ $('#booking').addEventListener('submit', async (e) => {
 $('#back').addEventListener('click', () => goTo(state.step - 1));
 
 // --- Start ------------------------------------------------------------------
-const requested = towns.find((t) => t.id === new URLSearchParams(location.search).get('localidad'));
-if (requested) {
-  postal.value = requested.postalCode;
-  locality.value = requested.name;
-}
 fillTownList();
-goTo(1, false);
-showArea(checkArea(postal.value, locality.value), false);
+(async () => {
+  await loadAvailability();
+  if (!availabilityError) pickDate(firstFreeDay());
+  goTo(1, false);
+  renderWhen();
+})();
