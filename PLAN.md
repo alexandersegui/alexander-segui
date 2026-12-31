@@ -6,7 +6,7 @@ Everything runs on Netlify. The only outside service is Meta's official WhatsApp
 
 | Decision | Why it matters | Needed for |
 |---|---|---|
-| **Postal codes for Alcalalí and Llíber** | The brief lists Alcalalí as 03723 and Llíber as 03728. Public sources give **03728 as Alcalalí's main code** (03723 is a secondary one) and **03729 for Llíber**. As the brief stands, most residents of both towns would be turned away. | Milestone 2 |
+| **Postal codes for Alcalalí and Llíber** | Confirmed: Alcalalí 03728 and Llíber 03729. The service-area fixtures have been corrected. | Done |
 | Which places count as "Llíber and surrounding areas" | Each town must be listed by name to be validated. Only Llíber is accepted now. | Milestone 2 |
 | Real working hours, breaks and buffer between visits | The current ones are samples (Mon to Thu 9:00 to 14:00 and 16:00 to 20:00, Fri 9:00 to 14:00, 15 minute buffer). | Milestone 3 |
 | How to connect the existing WhatsApp number | See milestone 6. Nothing is changed on the number without explicit approval. | Milestone 6 |
