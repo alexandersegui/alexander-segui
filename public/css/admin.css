@@ -183,3 +183,17 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
 }
 .calendar-edit-form .inline-check { display: flex; align-items: center; gap: .55rem; }
 .calendar-edit-form input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+
+
+/* Customer database */
+.customer-list { display: grid; gap: .75rem; margin-top: 1rem; }
+#customer-search { width: 100%; max-width: 38rem; min-height: 2.8rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit; }
+.customer-count { margin: .75rem 0; color: var(--slate-text); font-size: .9rem; }
+.customer-card { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.customer-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.customer-main h3 { margin: 0 0 .25rem; }
+.customer-main p { margin: .2rem 0; color: var(--slate-text); }
+.customer-visits { flex: 0 0 auto; padding: .25rem .55rem; border-radius: 999px; background: var(--surface); font-size: .85rem; }
+.customer-actions { display: flex; justify-content: flex-end; margin-top: .75rem; }
+.customer-history { display: grid; gap: .5rem; }
+@media (max-width: 40rem) { .customer-main { flex-direction: column; } }
