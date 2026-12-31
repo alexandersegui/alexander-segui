@@ -19,10 +19,10 @@ export const serviceAreas = [
   { postalCode: '03790', surcharge: 0, towns: [
     { id: 'orba', name: 'Orba', lon: -0.063, lat: 38.78, label: [-13, 5, 'end'], major: true },
   ] },
-  { postalCode: '03723', surcharge: 0, towns: [
+  { postalCode: '03728', surcharge: 0, towns: [
     { id: 'alcalali', name: 'Alcalalí', lon: -0.04, lat: 38.75, label: [-13, 5, 'end'], major: true },
   ] },
-  { postalCode: '03728', surcharge: 0, towns: [
+  { postalCode: '03729', surcharge: 0, towns: [
     { id: 'lliber', name: 'Llíber', lon: 0.007, lat: 38.745, label: [13, 5, 'start'], major: true },
   ] },
   { postalCode: '03769', surcharge: 0, towns: [
