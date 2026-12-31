@@ -57,7 +57,7 @@ async function loadAppointments() {
   });
 }
 
-try { await loadAppointments(); } catch (error) {
+try { await loadAppointments(); await loadCalendarAvailability(); } catch (error) {
   document.body.innerHTML = '<main style="max-width:600px;margin:10vh auto;padding:24px;font:16px system-ui"><h1>No se han podido cargar las citas</h1><p>Comprueba la conexión y los permisos de Supabase. No se mostrarán datos ficticios.</p></main>';
   throw error;
 }
@@ -67,6 +67,79 @@ import { h, $, $$ } from './dom.js';
 import { applyAssets } from './assets.js';
 
 applyAssets();
+
+let calendarOverrides = [];
+let calendarBlocks = [];
+async function loadCalendarAvailability() {
+  const [o,b] = await Promise.all([
+    supabase.from('availability_overrides').select('*').order('service_date'),
+    supabase.from('availability_blocks').select('*').order('starts_at'),
+  ]);
+  if(o.error||b.error) throw (o.error||b.error);
+  calendarOverrides=o.data||[];
+  calendarBlocks=(b.data||[]).map(row=>{
+    const start=new Date(row.starts_at), end=new Date(row.ends_at);
+    const parts=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(d);
+    const values=d=>{const p=parts(d),g=t=>p.find(x=>x.type===t)?.value;return {date:`${g('year')}-${g('month')}-${g('day')}`,minute:Number(g('hour'))*60+Number(g('minute'))};};
+    const a=values(start),z=values(end);
+    return {...row,date:a.date,start:a.minute,end:z.date===a.date?z.minute:1440};
+  });
+}
+function calendarIntervals(date) {
+  const override=calendarOverrides.find(x=>x.service_date===date);
+  if(override) return override.is_closed?[]:(override.intervals||[]).map(x=>x.map(Number));
+  return workingIntervals(date)||[];
+}
+function calendarBlocksOn(date) { return calendarBlocks.filter(b=>b.date===date); }
+async function openDayAvailability(kind) {
+  const date=state.date;
+  const existing=calendarOverrides.find(x=>x.service_date===date);
+  const dialogTitle=kind==='override'?'Modificar disponibilidad del día':'Bloquear tiempo';
+  const dateLabel=h('p',{class:'detail-text'},capitalise(longDate(date)));
+  const form=h('form',{class:'calendar-edit-form'});
+  let fields=[];
+  if(kind==='override') {
+    const intervals=h('input',{id:'calendar-intervals',value:(existing?.intervals||calendarIntervals(date)).map(([a,b])=>String(Math.floor(a/60)).padStart(2,'0')+':'+String(a%60).padStart(2,'0')+'-'+String(Math.floor(b/60)).padStart(2,'0')+':'+String(b%60).padStart(2,'0')).join(', '),placeholder:'09:00-14:00, 16:00-19:00'});
+    const closed=h('input',{id:'calendar-closed',type:'checkbox',checked:Boolean(existing?.is_closed)});
+    const note=h('input',{id:'calendar-note',value:existing?.note||'',placeholder:'Nota interna (opcional)'});
+    fields=[h('label',null,'Turnos (HH:MM-HH:MM, separados por comas)',intervals),h('label',{class:'inline-check'},closed,' Cerrar todo el día'),h('label',null,'Nota',note)];
+  } else {
+    const start=h('input',{id:'calendar-block-start',type:'time',value:'09:00',required:true});
+    const end=h('input',{id:'calendar-block-end',type:'time',value:'10:00',required:true});
+    const reason=h('input',{id:'calendar-block-reason',value:'No disponible',maxlength:'120'});
+    fields=[h('label',null,'Desde',start),h('label',null,'Hasta',end),h('label',null,'Motivo',reason)];
+  }
+  const message=h('p',{class:'edit-note',role:'status'});
+  const save=button('Guardar',async()=>{
+    save.disabled=true;
+    try {
+      if(kind==='override') {
+        const closed=$('#calendar-closed').checked;
+        const raw=$('#calendar-intervals').value;
+        const intervals=raw.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{
+          const m=x.match(/^(\d{2}):(\d{2})-(\d{2}):(\d{2})$/);
+          if(!m) throw new Error('Formato inválido. Usa HH:MM-HH:MM.');
+          const a=Number(m[1])*60+Number(m[2]),b=Number(m[3])*60+Number(m[4]);
+          if(Number(m[1])>23||Number(m[3])>23||Number(m[2])>59||Number(m[4])>59||b<=a||a%15||b%15) throw new Error('Revisa las horas: usa intervalos válidos de 15 minutos.');
+          return [a,b];
+        });
+        if(!closed&&!intervals.length) throw new Error('Añade un turno o cierra el día.');
+        const {error}=await supabase.from('availability_overrides').upsert({service_date:date,is_closed:closed,intervals:closed?[]:intervals,note:$('#calendar-note').value.trim(),updated_at:new Date().toISOString()},{onConflict:'service_date'});
+        if(error) throw error;
+      } else {
+        const a=$('#calendar-block-start').value,b=$('#calendar-block-end').value;
+        if(!a||!b||b<=a) throw new Error('La hora final debe ser posterior a la inicial.');
+        const startAt=new Date(date+'T'+a+':00'),endAt=new Date(date+'T'+b+':00');
+        const {error}=await supabase.from('availability_blocks').insert({starts_at:startAt.toISOString(),ends_at:endAt.toISOString(),reason:$('#calendar-block-reason').value.trim()||'No disponible'});
+        if(error) throw error;
+      }
+      await loadCalendarAvailability();
+      finish(kind==='override'?'Disponibilidad del día actualizada.':'Bloqueo añadido al calendario.');
+    } catch(err) { message.textContent=err.message||'No se pudo guardar.';save.disabled=false; }
+  });
+  form.append(...fields,message,h('div',{class:'detail-actions'},save,button('Cancelar',()=>dialog.close(),'button-quiet')));
+  showDialog(dialogTitle,null,dateLabel,form);
+}
 
 const DAY_START = 8 * 60;
 const DAY_END = 20 * 60;
@@ -208,8 +281,8 @@ const place = (start, end) => ({
 
 function dayColumn(date) {
   return h('div', { class: 'column' },
-    workingIntervals(date).map(([open, close]) => h('div', { class: 'open', style: place(open, close) })),
-    blocksOn(date).map((b) => h('div', { class: 'blocked', style: place(b.start, b.end) }, b.reason)),
+    calendarIntervals(date).map(([open, close]) => h('div', { class: 'open', style: place(open, close) })),
+    calendarBlocksOn(date).map((b) => h('div', { class: 'blocked', style: place(b.start, b.end) }, b.reason)),
     appointments.filter((a) => a.date === date && holdsSlot(a)).sort(byTime).map((a) =>
       h('button', {
         type: 'button',
@@ -255,7 +328,7 @@ function monthGrid() {
         closed && h('small', null, closed),
         confirmed > 0 && h('span', { class: 'status status-confirmed' }, `${confirmed} ${confirmed === 1 ? 'cita' : 'citas'}`),
         pending > 0 && h('span', { class: 'status status-pending' }, `${pending} pend.`),
-        blocksOn(date).length > 0 && h('small', null, 'Franja bloqueada')),
+        calendarBlocksOn(date).length > 0 && h('small', null, 'Franja bloqueada')),
     );
   }
   return h('div', { class: 'month' }, ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => h('span', null, d)), cells);
@@ -288,6 +361,9 @@ function viewCalendar() {
         h('button', { type: 'button', 'data-move': '1', onclick: () => move(1) }, 'Siguiente')),
       tabs([['day', 'Día'], ['week', 'Semana'], ['month', 'Mes']], state.mode, (id) => { state.mode = id; }, 'Vista del calendario')),
     h('ul', { class: 'legend' }, legend.map(([cls, text]) => h('li', null, h('span', { class: `key ${cls}` }), text))),
+    state.mode !== 'month' && h('div',{class:'calendar-quick-actions'},
+      button('Modificar este día',()=>openDayAvailability('override')),
+      button('Bloquear tiempo',()=>openDayAvailability('block'),'button-quiet')) ,
     h('div', { class: 'cal-scroll' }, state.mode === 'month' ? monthGrid() : timeGrid(state.mode === 'week' ? week : [state.date])),
   ];
 }
