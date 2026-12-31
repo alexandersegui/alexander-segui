@@ -437,7 +437,7 @@ function viewAvailability() {
           h('input', { id: 'weekday-'+day, name: day, placeholder: '09:00-14:00, 16:00-20:00', autocomplete: 'off' }))),
       h('div', { class: 'availability-options' },
         h('label', null, 'Antelación mínima (minutos)', h('input', { name: 'notice', type: 'number', min: '0', max: '10080', value: '120' })),
-        h('label', null, 'Separación entre inicios (minutos)', h('select', { name: 'step' }, [15,30,60].map(n=>h('option',{value:String(n),selected:n===30},String(n)))),
+        h('label', null, 'Separación entre inicios (minutos)', h('select', { name: 'step' }, [15,30,60].map(n=>h('option',{value:String(n),selected:n===30},String(n))))),
         h('label', null, 'Margen entre citas (minutos)', h('input', { name: 'buffer', type: 'number', min: '0', max: '120', value: '15' }))),
       h('button', { class: 'button', type: 'submit' }, 'Guardar horario habitual')),
     h('hr'),
