@@ -80,3 +80,22 @@
   .town.is-active text { display: inline; }
   .map-sea-label { font-size: 22px; }
 }
+
+
+/* Admin access is kept in the header, away from Netlify's bottom-corner badge. */
+.site-nav .admin-access {
+  margin-inline: .25rem;
+  padding: .45rem .65rem;
+  color: #d7e2e8;
+  font-size: .875rem;
+  text-decoration: none;
+  border: 1px solid rgb(215 226 232 / .35);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+.site-nav .admin-access:hover,
+.site-nav .admin-access:focus-visible {
+  color: var(--white);
+  border-color: var(--white);
+  background: rgb(255 255 255 / .08);
+}
