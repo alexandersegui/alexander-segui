@@ -16,10 +16,11 @@
 .finder-prices strong { font-size: 2.25rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .finder-prices span, .finder-note { color: #c3d2db; font-size: 1rem; }
 
-/* Real Leaflet map */
-.real-map { width: 100%; min-height: 25rem; height: clamp(25rem, 42vw, 36rem); border-radius: var(--radius); overflow: hidden; background: #dce5e9; z-index: 0; }
-.real-map .leaflet-popup-content-wrapper { border-radius: 0.6rem; font-family: inherit; }
-.real-map .leaflet-control-attribution { font-size: 0.68rem; }
+/* Decorative map: clean CARTO Voyager basemap and teal service markers. */
+.real-map { width: 100%; min-height: 25rem; height: clamp(25rem, 42vw, 36rem); border-radius: var(--radius); overflow: hidden; background: #e7edf0; z-index: 0; }
+.real-map .leaflet-control-attribution { font-size: 0.68rem; background: rgba(255,255,255,.82); }
+.hero-booking { margin-top: 2.25rem; }
+.hero-booking:focus-visible { outline-color: var(--slate-light); }
 /* Prices */
 .services { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
 .services-intro p { margin-top: 1.2rem; color: var(--slate-text); max-width: 28rem; }
