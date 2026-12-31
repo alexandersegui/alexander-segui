@@ -424,8 +424,101 @@ async function setStatus(a, status) {
   }[status]);
 }
 
+
+async function viewAvailability() {
+  const root = h('section', { class: 'availability-settings' },
+    heading('Disponibilidad'),
+    h('p', { class: 'empty' }, 'Configura el horario habitual y crea excepciones o bloqueos para fechas concretas. Los cambios se guardan en la base de datos.'),
+    h('h2', null, 'Horario habitual semanal'),
+    h('p', null, 'Introduce los turnos de cada día en formato HH:MM-HH:MM, separados por comas. Ejemplo: 09:00-14:00, 16:00-20:00. Deja vacío si no trabaja ese día.'),
+    h('form', { id: 'weekly-form' },
+      ...[['1','Lunes'],['2','Martes'],['3','Miércoles'],['4','Jueves'],['5','Viernes'],['6','Sábado'],['0','Domingo']].map(([day,label]) =>
+        h('div', { class: 'availability-day' }, h('label', { for: 'weekday-'+day }, label),
+          h('input', { id: 'weekday-'+day, name: day, placeholder: '09:00-14:00, 16:00-20:00', autocomplete: 'off' }))),
+      h('div', { class: 'availability-options' },
+        h('label', null, 'Antelación mínima (minutos)', h('input', { name: 'notice', type: 'number', min: '0', max: '10080', value: '120' })),
+        h('label', null, 'Separación entre inicios (minutos)', h('select', { name: 'step' }, [15,30,60].map(n=>h('option',{value:String(n),selected:n===30},String(n)))),
+        h('label', null, 'Margen entre citas (minutos)', h('input', { name: 'buffer', type: 'number', min: '0', max: '120', value: '15' }))),
+      h('button', { class: 'button', type: 'submit' }, 'Guardar horario habitual')),
+    h('hr'),
+    h('h2', null, 'Modificar un día concreto'),
+    h('p', null, 'La configuración de esta fecha sustituye el horario habitual. Puedes cerrar el día o definir otros turnos.'),
+    h('form', { id: 'override-form' },
+      h('label', null, 'Fecha', h('input', { name: 'date', type: 'date', required: true })),
+      h('label', null, 'Turnos (HH:MM-HH:MM, separados por comas)', h('input', { name: 'intervals', placeholder: '10:00-13:00, 15:00-18:00' })),
+      h('label', null, h('input', { name: 'closed', type: 'checkbox' }), ' Cerrar todo el día'),
+      h('label', null, 'Nota interna', h('input', { name: 'note', maxlength: '160', placeholder: 'Motivo o recordatorio (opcional)' })),
+      h('button', { class: 'button', type: 'submit' }, 'Guardar excepción')),
+    h('div', { id: 'overrides-list' }),
+    h('hr'),
+    h('h2', null, 'Bloquear una franja'),
+    h('form', { id: 'block-form' },
+      h('label', null, 'Desde', h('input', { name: 'start', type: 'datetime-local', required: true })),
+      h('label', null, 'Hasta', h('input', { name: 'end', type: 'datetime-local', required: true })),
+      h('label', null, 'Motivo', h('input', { name: 'reason', maxlength: '120', value: 'No disponible' })),
+      h('button', { class: 'button', type: 'submit' }, 'Crear bloqueo')),
+    h('div', { id: 'blocks-list' }),
+    h('p', { id: 'availability-message', role: 'status' }));
+  $('#vista').replaceChildren(root);
+  const message = $('#availability-message');
+  const weekly = $('#weekly-form');
+  const override = $('#override-form');
+  const block = $('#block-form');
+  const parseIntervals = raw => raw.split(',').map(s=>s.trim()).filter(Boolean).map(s=>{
+    const m=s.match(/^(\d{2}):(\d{2})\s*-\s*(\d{2}):(\d{2})$/);
+    if(!m) throw new Error('Usa el formato HH:MM-HH:MM en cada turno.');
+    const start=Number(m[1])*60+Number(m[2]), end=Number(m[3])*60+Number(m[4]);
+    if(Number(m[1])>23||Number(m[3])>23||Number(m[2])>59||Number(m[4])>59||end<=start||start%15||end%15) throw new Error('Revisa las horas: deben ser válidas, de 15 en 15 minutos y con fin posterior al inicio.');
+    return [start,end];
+  });
+  const fmt = n => String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+  const intervalsText = arr => (arr||[]).map(([a,b])=>fmt(Number(a))+'-'+fmt(Number(b))).join(', ');
+  async function load() {
+    const [{data:settingsRow,error:e1},{data:overrides,error:e2},{data:blocks,error:e3}] = await Promise.all([
+      supabase.from('business_settings').select('weekly_schedule,min_notice_minutes,slot_step_minutes,buffer_minutes').eq('id',true).single(),
+      supabase.from('availability_overrides').select('*').gte('service_date',today()).order('service_date').limit(60),
+      supabase.from('availability_blocks').select('*').gte('ends_at',new Date().toISOString()).order('starts_at').limit(100)
+    ]);
+    if(e1||e2||e3){message.textContent='No se ha podido leer la configuración. Comprueba que has ejecutado la migración SQL de disponibilidad.';return;}
+    const schedule=settingsRow.weekly_schedule||{};
+    for(const day of ['1','2','3','4','5','6','0']) weekly.elements[day].value=intervalsText(schedule[day]);
+    weekly.elements.notice.value=settingsRow.min_notice_minutes??120;
+    weekly.elements.step.value=String(settingsRow.slot_step_minutes??30);
+    weekly.elements.buffer.value=settingsRow.buffer_minutes??15;
+    $('#overrides-list').replaceChildren(h('h3',null,'Excepciones guardadas'),...(overrides||[]).map(row=>
+      h('div',{class:'availability-entry'},h('span',null,row.service_date+' · '+(row.is_closed?'Cerrado':intervalsText(row.intervals))+(row.note?' · '+row.note:'')),
+        h('button',{type:'button',class:'button button-quiet',onclick:async()=>{const {error}=await supabase.from('availability_overrides').delete().eq('id',row.id);message.textContent=error?'No se pudo eliminar.':'Excepción eliminada.';await load();}},'Eliminar'))));
+    $('#blocks-list').replaceChildren(h('h3',null,'Bloqueos guardados'),...(blocks||[]).map(row=>
+      h('div',{class:'availability-entry'},h('span',null,new Date(row.starts_at).toLocaleString('es-ES')+' – '+new Date(row.ends_at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})+' · '+row.reason),
+        h('button',{type:'button',class:'button button-quiet',onclick:async()=>{const {error}=await supabase.from('availability_blocks').delete().eq('id',row.id);message.textContent=error?'No se pudo eliminar.':'Bloqueo eliminado.';await load();}},'Eliminar'))));
+  }
+  weekly.addEventListener('submit',async e=>{
+    e.preventDefault();try{
+      const schedule={};for(const day of ['1','2','3','4','5','6','0'])schedule[day]=parseIntervals(weekly.elements[day].value);
+      const {error}=await supabase.from('business_settings').update({weekly_schedule:schedule,min_notice_minutes:Number(weekly.elements.notice.value),slot_step_minutes:Number(weekly.elements.step.value),buffer_minutes:Number(weekly.elements.buffer.value),updated_at:new Date().toISOString()}).eq('id',true);
+      message.textContent=error?'No se ha podido guardar el horario.':'Horario habitual guardado.';
+    }catch(err){message.textContent=err.message;}
+  });
+  override.addEventListener('submit',async e=>{
+    e.preventDefault();try{
+      const date=override.elements.date.value;if(!date)throw new Error('Selecciona una fecha.');
+      const closed=override.elements.closed.checked, intervals=closed?[]:parseIntervals(override.elements.intervals.value);
+      if(!closed&&!intervals.length)throw new Error('Añade al menos un turno o marca el día como cerrado.');
+      const {error}=await supabase.from('availability_overrides').upsert({service_date:date,is_closed:closed,intervals,note:override.elements.note.value.trim(),updated_at:new Date().toISOString()},{onConflict:'service_date'});
+      message.textContent=error?'No se ha podido guardar la excepción.':'Excepción guardada.';if(!error)await load();
+    }catch(err){message.textContent=err.message;}
+  });
+  block.addEventListener('submit',async e=>{
+    e.preventDefault();const start=new Date(block.elements.start.value),end=new Date(block.elements.end.value);
+    if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){message.textContent='La hora final debe ser posterior a la inicial.';return;}
+    const {error}=await supabase.from('availability_blocks').insert({starts_at:start.toISOString(),ends_at:end.toISOString(),reason:block.elements.reason.value.trim()||'No disponible'});
+    message.textContent=error?'No se ha podido crear el bloqueo.':'Bloqueo creado.';if(!error)await load();
+  });
+  await load();
+}
+
 // --- Routing ----------------------------------------------------------------
-const views = { resumen: viewSummary, calendario: viewCalendar, solicitudes: viewRequests, confirmadas: viewConfirmed };
+const views = { resumen: viewSummary, calendario: viewCalendar, solicitudes: viewRequests, confirmadas: viewConfirmed, configuracion: viewAvailability };
 
 let current = 'resumen';
 
