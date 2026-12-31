@@ -8,15 +8,21 @@ const ALLOWED = new Map([
   ['03780', ['Pego', 10]],
 ]);
 
-function json(status, body) {
+function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }
-function validText(v, max) { return typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max; }
+function validText(v: unknown, max: number) {
+  return typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
+}
+function normalize(value: string) {
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
 
 export default async (req: Request) => {
   if (req.method !== 'POST') return json(405, { error: 'Método no permitido.' });
   const key = Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (!key) return json(503, { error: 'Servicio de reservas no configurado. Contacta con la clínica.' });
+
   let input: any;
   try { input = await req.json(); } catch { return json(400, { error: 'Solicitud no válida.' }); }
 
@@ -28,46 +34,80 @@ export default async (req: Request) => {
   if (!area || !validText(input.first_name, 80) || !validText(input.surname, 120) ||
       !validText(input.phone, 24) || !validText(input.address, 240) ||
       !validText(input.locality, 100) || ![30, 60].includes(duration) ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !/^\\d{2}:\\d{2}$/.test(time) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) ||
       input.privacy_accepted !== true) return json(400, { error: 'Revisa los datos de la solicitud.' });
 
-  const town = String(input.locality).trim().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
-  const expected = area[0].normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
-  const accepted = postal === '03769' ? ['sanet y negrals','benimeli','el rafol'].includes(town) : town === expected;
+  const town = normalize(input.locality.trim());
+  const expected = normalize(area[0]);
+  const accepted = postal === '03769'
+    ? ['sanet y negrals', 'benimeli', 'el rafol'].includes(town)
+    : town === expected;
   if (!accepted) return json(400, { error: 'El código postal y la localidad no coinciden.' });
 
-  const [hour, minute] = time.split(':').map(Number);
-  if (hour > 23 || minute > 59 || minute % 30 !== 0) return json(400, { error: 'Hora no válida.' });
   const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = time.split(':').map(Number);
+  const calendarCheck = new Date(Date.UTC(year, month - 1, day));
+  if (calendarCheck.getUTCFullYear() !== year || calendarCheck.getUTCMonth() !== month - 1 ||
+      calendarCheck.getUTCDate() !== day || hour > 23 || minute > 59 || minute % 30 !== 0) {
+    return json(400, { error: 'Fecha u hora no válida.' });
+  }
+
+  // Convert the selected Europe/Madrid wall time to UTC and reject DST gaps/ambiguities.
   const localAsUtc = Date.UTC(year, month - 1, day, hour, minute);
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(localAsUtc));
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  const parts = formatter.formatToParts(new Date(localAsUtc));
   const part = (type: string) => Number(parts.find(p => p.type === type)?.value);
   const offset = Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute')) - localAsUtc;
   const start = new Date(localAsUtc - offset);
-  if (!Number.isFinite(start.getTime()) || start.getTime() < Date.now() + 120 * 60000) return json(400, { error: 'La hora elegida ya no está disponible.' });
-  const end = new Date(start.getTime() + duration * 60000);
+  const roundTrip = formatter.formatToParts(start);
+  const get = (type: string) => Number(roundTrip.find(p => p.type === type)?.value);
+  if (get('year') !== year || get('month') !== month || get('day') !== day ||
+      get('hour') !== hour || get('minute') !== minute) {
+    return json(400, { error: 'Esa hora local no existe por el cambio horario. Elige otra.' });
+  }
+  if (start.getTime() < Date.now() + 120 * 60000) return json(400, { error: 'La hora elegida ya no está disponible.' });
+
   const base = duration === 30 ? 3000 : 5000;
   const travel = area[1] * 1000;
-  const headers = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json', prefer: 'return=representation' };
-
-  const customerResponse = await fetch(`${SUPABASE_URL}/rest/v1/customers`, {
-    method: 'POST', headers,
-    body: JSON.stringify({ first_name: input.first_name.trim(), surname: input.surname.trim(), phone: input.phone.trim(), address: input.address.trim(), locality: input.locality.trim(), postal_code: postal }),
+  const headers = {
+    apikey: key, authorization: `Bearer ${key}`,
+    'content-type': 'application/json', prefer: 'return=representation',
+  };
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/create_booking`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      p_first_name: input.first_name.trim(),
+      p_surname: input.surname.trim(),
+      p_phone: input.phone.trim(),
+      p_address: input.address.trim(),
+      p_locality: input.locality.trim(),
+      p_postal_code: postal,
+      p_starts_at: start.toISOString(),
+      p_ends_at: new Date(start.getTime() + duration * 60000).toISOString(),
+      p_duration_minutes: duration,
+      p_base_price_cents: base,
+      p_travel_fee_cents: travel,
+    }),
   });
-  if (!customerResponse.ok) return json(502, { error: 'No se han podido guardar los datos del cliente. Inténtalo más tarde.' });
-  const customers = await customerResponse.json();
-  const customerId = customers?.[0]?.id;
-  if (!customerId) return json(502, { error: 'No se ha podido crear el registro del cliente.' });
 
-  const bookingResponse = await fetch(`${SUPABASE_URL}/rest/v1/appointments`, {
-    method: 'POST', headers,
-    body: JSON.stringify({ customer_id: customerId, starts_at: start.toISOString(), ends_at: end.toISOString(), duration_minutes: duration, base_price_cents: base, travel_fee_cents: travel, status: 'pending' }),
-  });
-  if (!bookingResponse.ok) {
-    return bookingResponse.status === 409
-      ? json(409, { error: 'Ese horario acaba de ocuparse. Elige otro, por favor.' })
-      : json(502, { error: 'No se ha podido guardar la cita. Inténtalo de nuevo.' });
+  if (!response.ok) {
+    const details = await response.text();
+    if (response.status === 409 || details.includes('23P01')) {
+      return json(409, { error: 'Ese horario acaba de ocuparse. Elige otro, por favor.' });
+    }
+    return json(502, { error: 'No se ha podido guardar la cita. Inténtalo de nuevo.' });
   }
-  const appointments = await bookingResponse.json();
-  return json(201, { ok: true, reference: appointments?.[0]?.id, status: 'pending', total_price_cents: base + travel });
+  const result = await response.json();
+  const booking = Array.isArray(result) ? result[0] : result;
+  if (!booking?.appointment_id) return json(502, { error: 'No se ha podido confirmar el registro de la cita.' });
+  return json(201, {
+    ok: true,
+    reference: booking.appointment_id,
+    status: 'pending',
+    total_price_cents: booking.total_price_cents,
+  });
 };
