@@ -425,7 +425,7 @@ async function setStatus(a, status) {
 }
 
 
-async function viewAvailability() {
+function viewAvailability() {
   const root = h('section', { class: 'availability-settings' },
     heading('Disponibilidad'),
     h('p', { class: 'empty' }, 'Configura el horario habitual y crea excepciones o bloqueos para fechas concretas. Los cambios se guardan en la base de datos.'),
@@ -514,7 +514,7 @@ async function viewAvailability() {
     const {error}=await supabase.from('availability_blocks').insert({starts_at:start.toISOString(),ends_at:end.toISOString(),reason:block.elements.reason.value.trim()||'No disponible'});
     message.textContent=error?'No se ha podido crear el bloqueo.':'Bloqueo creado.';if(!error)await load();
   });
-  await load();
+  load();
 }
 
 // --- Routing ----------------------------------------------------------------
