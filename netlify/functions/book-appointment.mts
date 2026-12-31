@@ -41,7 +41,9 @@ export default async (req: Request) => {
   const expected = normalize(area[0]);
   const accepted = postal === '03769'
     ? ['sanet y negrals', 'benimeli', 'el rafol'].includes(town)
-    : town === expected;
+    : postal === '03795'
+      ? ['sagra', 'tormos'].includes(town)
+      : town === expected;
   if (!accepted) return json(400, { error: 'El código postal y la localidad no coinciden.' });
 
   const [year, month, day] = date.split('-').map(Number);
