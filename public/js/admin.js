@@ -265,7 +265,7 @@ function viewSummary() {
   const inWeek = appointments.filter(a => a.date >= monday && a.date <= weekEnd);
   const confirmed = inWeek.filter(a => a.status === 'confirmed');
   const completed = confirmed.filter(a => a.attended === true);
-  const pending = inWeek.filter(a => a.status === 'pending');
+  const pending = appointments.filter(a => a.status === 'pending');
   const rejected = inWeek.filter(a => a.status === 'rejected');
   const cancelled = inWeek.filter(a => a.status === 'cancelled');
   let free = 0;
@@ -285,8 +285,8 @@ function viewSummary() {
     h('dl', { class: 'figures' }, figures.map(([label, n]) => h('div', null, h('dt', null, label), h('dd', null, String(n))))),
     h('div', { class: 'overview' },
       h('section', null,
-        h('h2', null, 'Solicitudes pendientes de esta semana'),
-        requestList(pending.sort(byTime), 'No hay solicitudes pendientes esta semana.')),
+        h('h2', null, 'Solicitudes pendientes de confirmar'),
+        requestList(pending.sort(byTime), 'No hay solicitudes pendientes de confirmar.')),
       h('section', null,
         h('div', { class: 'next' },
           h('h2', null, 'Próxima cita de esta semana'),
