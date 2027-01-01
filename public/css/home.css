@@ -146,3 +146,11 @@
   }
   .contact-list dd { max-width: 100%; }
 }
+
+
+/* Mobile: enlarge the map artwork so the service area is easier to read. */
+@media (max-width: 40rem) {
+  .map { overflow: hidden; }
+  .map .real-map { height: clamp(27rem, 92vw, 35rem); min-height: 27rem; }
+  .map .real-map svg { width: 118%; max-width: none; height: 100%; transform: translateX(-7%); }
+}
