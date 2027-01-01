@@ -48,23 +48,18 @@ function drawMap() {
   // Mediterranean coast along the eastern edge.
   add('path', { d: 'M650 -10 C620 70 700 110 665 190 S710 330 665 410 S700 480 675 540 L770 540 L770 -10Z', fill: 'url(#map-sea)' });
   add('path', { d: 'M650 -10 C620 70 700 110 665 190 S710 330 665 410 S700 480 675 540', fill: 'none', stroke: '#9fc8d2', 'stroke-width': 3 });
-  // Subtle terrain contours.
-  ['M-20 130 C150 40 270 170 440 90 S650 80 760 30','M-20 300 C140 220 300 340 470 250 S650 240 760 190','M-20 460 C160 370 320 500 500 390 S650 400 760 350'].forEach(d => add('path', { d, fill: 'none', stroke: '#d3ddc9', 'stroke-width': 2 }));
-  // Main local roads.
+  // Soft, abstract terrain shapes: no route lines or decorative road network.
+  add('path', { d: 'M-30 80 C120 10 220 65 330 25 S520 20 610 75 L610 150 C480 105 360 155 245 125 S70 150 -30 205Z', fill:'#e2eadf', opacity:.72 });
+  add('path', { d: 'M-20 390 C110 330 230 385 350 345 S540 335 650 390 L650 540 L-20 540Z', fill:'#dce8dc', opacity:.62 });
   const points = towns.map(project);
-  if (points.length > 1) {
-    const sorted = [...points].sort((a,b)=>a.x-b.x);
-    add('path', { d: sorted.map((p,i)=>`${i?'L':'M'} ${p.x} ${p.y}`).join(' '), fill:'none', stroke:'#ffffff', 'stroke-width':7, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
-    add('path', { d: sorted.map((p,i)=>`${i?'L':'M'} ${p.x} ${p.y}`).join(' '), fill:'none', stroke:'#e7b96b', 'stroke-width':2.5, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
-  }
-  add('text', { x: 690, y: 270, fill:'#5f99a8', 'font-size':16, 'font-weight':600, 'text-anchor':'middle', transform:'rotate(90 690 270)' }).textContent = 'MAR MEDITERRÁNEO';
+  add('text', { x: 690, y: 270, fill:'#6c9aa6', 'font-size':14, 'font-weight':600, 'text-anchor':'middle', transform:'rotate(90 690 270)' }).textContent = 'MAR MEDITERRÁNEO';
   add('text', { x: 40, y: 35, fill:'#758477', 'font-size':13, 'font-weight':700, 'letter-spacing':2 }).textContent = 'MARINA ALTA · ALICANTE';
 
   towns.forEach((town) => {
     const {x,y}=project(town);
-    add('circle', { cx:x, cy:y, r:12, fill:'#ffffff', opacity:.9 });
-    add('circle', { cx:x, cy:y, r:7, fill:'#008f86', stroke:'#ffffff', 'stroke-width':2 });
-    const label=add('text', { x:x+12, y:y-11, fill:'#173d4a', 'font-size': town.major ? 16 : 13, 'font-weight': town.major ? 700 : 600, 'paint-order':'stroke', stroke:'#f4f3e9', 'stroke-width':4, 'stroke-linejoin':'round' });
+    add('circle', { cx:x, cy:y, r:10, fill:'#ffffff', opacity:.96 });
+    add('circle', { cx:x, cy:y, r:5.5, fill:'#315f70', stroke:'#ffffff', 'stroke-width':2 });
+    const label=add('text', { x:x+12, y:y-11, fill:'#17384a', 'font-size': town.major ? 16 : 13, 'font-weight': town.major ? 700 : 600, 'paint-order':'stroke', stroke:'#f4f3e9', 'stroke-width':4, 'stroke-linejoin':'round' });
     label.textContent=town.name;
   });
   host.replaceChildren(svg);
