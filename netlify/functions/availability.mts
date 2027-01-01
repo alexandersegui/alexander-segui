@@ -17,13 +17,18 @@ export default async (req: Request) => {
     `appointments?select=starts_at,ends_at,status&status=in.(pending,confirmed)&starts_at=lte.${encodeURIComponent(iso(to))}&ends_at=gte.${encodeURIComponent(iso(from))}`
   ];
   try {
-    const results=await Promise.all(queries.map(async q=>{
-      const r=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers});
-      if(!r.ok) throw new Error('Supabase availability read failed');
-      return r.json();
+    const results=await Promise.all(queries.map(async (q,index)=>{
+      const response=await fetch(`${SUPABASE_URL}/rest/v1/${q}`,{headers});
+      if(!response.ok) {
+        const detail=await response.text();
+        console.error('Availability query failed', {index,status:response.status,detail});
+        throw new Error('Supabase availability query failed: '+index);
+      }
+      return response.json();
     }));
     return json(200,{settings:results[0]?.[0]||{},overrides:results[1]||[],blocks:results[2]||[],appointments:results[3]||[]});
-  } catch {
+  } catch (error) {
+    console.error('Availability endpoint failed', error);
     return json(502,{error:'No se ha podido consultar la disponibilidad.'});
   }
 };
