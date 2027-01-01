@@ -270,7 +270,7 @@ function viewSummary() {
   const cancelled = inWeek.filter(a => a.status === 'cancelled');
   let free = 0;
   for (const date of weekDates) free += freeSlots(date, 30, appointments).length;
-  const next = confirmed.filter(a => !isPast(a.date, endOf(a))).sort(byTime)[0];
+  const next = appointments.filter(a => a.status === 'confirmed' && !isPast(a.date, endOf(a))).sort(byTime)[0];
   const figures = [
     ['Citas completadas', `${completed.length}/${confirmed.length}`],
     ['Solicitudes pendientes', pending.length],
@@ -289,14 +289,14 @@ function viewSummary() {
         requestList(pending.sort(byTime), 'No hay solicitudes pendientes de confirmar.')),
       h('section', null,
         h('div', { class: 'next' },
-          h('h2', null, 'Próxima cita de esta semana'),
+          h('h2', null, 'Próxima cita'),
           next
             ? [
                 h('p', { class: 'next-when' }, `${capitalise(longDate(next.date))}, ${hhmm(next.start)}`),
                 h('p', { class: 'next-where' }, fullName(next), h('br'), `${next.client.address}, ${next.client.town.name}`, h('br'), `${next.duration} minutos, ${money(next.total)}`),
                 button('Ver detalle', () => openDetail(next), 'button-light'),
               ]
-            : h('p', { class: 'next-where' }, 'No hay más citas confirmadas esta semana.')),
+            : h('p', { class: 'next-where' }, 'No hay próximas citas confirmadas.')),
         h('div', { class: 'agenda' },
           h('h2', null, 'Agenda de la semana'),
           agenda.length ? agenda.map(agendaRow) : h('p', { class: 'empty' }, 'Sin citas esta semana.')))),
