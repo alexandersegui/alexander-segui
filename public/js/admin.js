@@ -259,45 +259,89 @@ function viewBilling() {
 }
 
 function viewSummary() {
-  const next = upcoming('confirmed')[0];
-  const pending = upcoming('pending');
+  const monday = startOfWeek(today());
+  const weekDates = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  const weekEnd = weekDates[6];
+  const inWeek = appointments.filter(a => a.date >= monday && a.date <= weekEnd);
+  const confirmed = inWeek.filter(a => a.status === 'confirmed');
+  const completed = confirmed.filter(a => a.attended === true);
+  const pending = inWeek.filter(a => a.status === 'pending');
+  const rejected = inWeek.filter(a => a.status === 'rejected');
+  const cancelled = inWeek.filter(a => a.status === 'cancelled');
   let free = 0;
-  for (let i = 0; i < 7; i += 1) free += freeSlots(addDays(today(), i), 30, appointments).length;
-
+  for (const date of weekDates) free += freeSlots(date, 30, appointments).length;
+  const next = confirmed.filter(a => !isPast(a.date, endOf(a))).sort(byTime)[0];
   const figures = [
+    ['Citas completadas', `${completed.length}/${confirmed.length}`],
     ['Solicitudes pendientes', pending.length],
-    ['Próximas confirmadas', upcoming('confirmed').length],
-    ['Rechazadas', withStatus('rejected').length],
-    ['Canceladas', withStatus('cancelled').length],
-    ['Horas de inicio libres en 7 días', free],
-    ['Clientes registrados', new Set(appointments.map((a) => a.client.id)).size],
+    ['Citas canceladas', cancelled.length],
+    ['Citas rechazadas', rejected.length],
+    ['Horas de inicio libres', free],
   ];
-  const agendaDay = next ? next.date : today();
-  const agenda = appointments.filter((a) => a.date === agendaDay && holdsSlot(a)).sort(byTime);
-
+  const agenda = inWeek.filter(a => holdsSlot(a)).sort(byTime);
   return [
     heading('Resumen'),
+    h('p', { class: 'summary-period' }, `Semana actual · ${capitalise(shortDate(monday))} – ${capitalise(shortDate(weekEnd))}`),
     h('dl', { class: 'figures' }, figures.map(([label, n]) => h('div', null, h('dt', null, label), h('dd', null, String(n))))),
     h('div', { class: 'overview' },
       h('section', null,
-        h('h2', null, 'Pendientes de responder'),
-        requestList(pending, 'No tienes solicitudes pendientes.')),
+        h('h2', null, 'Solicitudes pendientes de esta semana'),
+        requestList(pending.sort(byTime), 'No hay solicitudes pendientes esta semana.')),
       h('section', null,
         h('div', { class: 'next' },
-          h('h2', null, 'Próxima cita'),
+          h('h2', null, 'Próxima cita de esta semana'),
           next
             ? [
                 h('p', { class: 'next-when' }, `${capitalise(longDate(next.date))}, ${hhmm(next.start)}`),
                 h('p', { class: 'next-where' }, fullName(next), h('br'), `${next.client.address}, ${next.client.town.name}`, h('br'), `${next.duration} minutos, ${money(next.total)}`),
                 button('Ver detalle', () => openDetail(next), 'button-light'),
               ]
-            : h('p', { class: 'next-where' }, 'No hay citas confirmadas próximamente.')),
+            : h('p', { class: 'next-where' }, 'No hay más citas confirmadas esta semana.')),
         h('div', { class: 'agenda' },
-          h('h2', null, `Agenda del ${longDate(agendaDay)}`),
-          agenda.length ? agenda.map(agendaRow) : h('p', { class: 'empty' }, 'Sin citas este día.')))),
+          h('h2', null, 'Agenda de la semana'),
+          agenda.length ? agenda.map(agendaRow) : h('p', { class: 'empty' }, 'Sin citas esta semana.')))),
   ];
 }
 
+function viewStatistics() {
+  const months = Number(state.statsMonths || 1);
+  const start = addMonths(today().slice(0, 7) + '-01', -(months - 1));
+  const rows = appointments.filter(a => a.date >= start && a.date <= today());
+  const completed = rows.filter(a => a.status === 'confirmed' && a.attended === true);
+  const sum = list => list.reduce((total, a) => total + Number(a.total || 0), 0);
+  const uniqueClients = new Set(rows.map(a => a.client.id));
+  const monthKeys = [];
+  for (let i = months - 1; i >= 0; i--) monthKeys.push(addMonths(today().slice(0, 7) + '-01', -i).slice(0, 7));
+  const monthly = monthKeys.map(key => {
+    const list = rows.filter(a => a.date.slice(0, 7) === key);
+    const done = list.filter(a => a.status === 'confirmed' && a.attended === true);
+    return { key, count: list.length, completed: done.length, revenue: sum(done) };
+  });
+  const maxCount = Math.max(1, ...monthly.map(x => x.count));
+  return [
+    heading('Estadísticas'),
+    h('p', { class: 'summary-period' }, 'Actividad y facturación según las citas registradas. La facturación se calcula con citas confirmadas y asistencia marcada; no verifica cobros reales.'),
+    tabs([[1, '1 mes'], [3, '3 meses'], [6, '6 meses'], [12, '1 año']], months, value => { state.statsMonths = value; }, 'Periodo de estadísticas'),
+    h('dl', { class: 'figures stats-figures' },
+      ...[
+        ['Citas registradas', rows.length],
+        ['Citas completadas', completed.length],
+        ['Clientes diferentes', uniqueClients.size],
+        ['Facturación por asistencias', money(sum(completed))],
+      ].map(([label, value]) => h('div', null, h('dt', null, label), h('dd', null, String(value))))),
+    h('section', { class: 'stats-monthly' },
+      h('h2', null, 'Desglose mensual'),
+      monthly.map(item => h('article', { class: 'stats-month' },
+        h('div', { class: 'stats-month-head' },
+          h('strong', null, capitalise(monthName(item.key + '-01')) + ' ' + item.key.slice(0,4)),
+          h('span', null, `${item.count} citas · ${item.completed} completadas · ${money(item.revenue)}`)),
+        h('div', { class: 'stats-bar-track' }, h('span', { class: 'stats-bar', style: { width: `${item.count / maxCount * 100}%` } }))))),
+    h('section', { class: 'stats-monthly' },
+      h('h2', null, 'Estado de las citas'),
+      h('dl', { class: 'figures' },
+        ...[['Pendientes', rows.filter(a=>a.status==='pending').length],['Confirmadas',rows.filter(a=>a.status==='confirmed').length],['Canceladas',rows.filter(a=>a.status==='cancelled').length],['Rechazadas',rows.filter(a=>a.status==='rejected').length]].map(([label,value])=>h('div',null,h('dt',null,label),h('dd',null,String(value)))))),
+  ];
+}
 function requestRow(a) {
   const { client } = a;
   return h('article', { class: 'request' },
@@ -1025,7 +1069,7 @@ function viewAvailability() {
 }
 
 // --- Routing ----------------------------------------------------------------
-const views = { resumen: viewSummary, facturacion: viewBilling, calendario: viewAvailability, solicitudes: viewRequests, confirmadas: viewConfirmed, clientes: viewCustomers };
+const views = { resumen: viewSummary, estadisticas: viewStatistics, facturacion: viewBilling, calendario: viewAvailability, solicitudes: viewRequests, confirmadas: viewConfirmed, clientes: viewCustomers };
 
 let current = 'resumen';
 
