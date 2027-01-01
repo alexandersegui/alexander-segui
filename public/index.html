@@ -62,11 +62,33 @@
         <div>
           <h2 id="visita-title">Cómo es una visita a domicilio</h2>
           <ol class="steps">
-            <li><strong>Comprueba tu zona.</strong> Con el código postal y la localidad ves al momento si llegamos y cuánto cuesta.</li>
-            <li><strong>Elige día y hora.</strong> El calendario muestra solo los huecos libres para la duración que necesitas.</li>
-            <li><strong>Espera la confirmación.</strong> Alexander revisa la solicitud. Mientras tanto, el hueco queda reservado a tu nombre.</li>
-            <li><strong>Recibe la sesión en casa.</strong> Alexander acude a tu domicilio a la hora acordada.</li>
+            <li><strong>Consulta tu zona y tarifa.</strong> Selecciona tu código postal o población y la duración de la sesión para conocer el precio.</li>
+            <li><strong>Elige día y hora.</strong> En la reserva podrás consultar los huecos disponibles.</li>
+            <li><strong>Solicita tu cita.</strong> Facilita tus datos y envía la solicitud para que Alexander pueda revisarla.</li>
+            <li><strong>Recibe la sesión en casa.</strong> Alexander acudirá a tu domicilio a la hora acordada, una vez confirmada la cita.</li>
           </ol>
+          <div class="finder" aria-labelledby="finder-title">
+            <h3 id="finder-title">Consulta tu tarifa</h3>
+            <p class="finder-intro">Indica tu población o código postal. El otro dato se completará automáticamente.</p>
+            <div class="finder-fields">
+              <label for="finder-postal">Código postal</label>
+              <select id="finder-postal">
+                <option value="">Selecciona un código postal</option>
+              </select>
+              <label for="finder-town">Población</label>
+              <select id="finder-town">
+                <option value="">Selecciona una población</option>
+              </select>
+              <label for="finder-duration">Duración de la sesión</label>
+              <select id="finder-duration">
+                <option value="30">30 minutos</option>
+                <option value="60">60 minutos</option>
+              </select>
+            </div>
+            <div class="finder-result" id="finder-result" aria-live="polite">
+              <span>Selecciona tu zona para consultar el precio.</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
