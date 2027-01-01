@@ -671,7 +671,7 @@ function showDialog(title, tag, ...content) {
   if (!dialog.open) dialog.showModal();
 }
 
-function openManualBooking() {
+function openManualBookingLegacy() {
   if (!customerRecords.length) { toast('Primero registra un cliente.'); location.hash = '#clientes'; return; }
   const customer = h('select', { id: 'manual-customer', required: true }, h('option', { value: '' }, 'Selecciona un cliente'), customerRecords.map(c => h('option', { value: c.id }, c.first_name + ' ' + c.surname + ' · ' + c.postal_code)));
   const date = h('input', { id: 'manual-date', type: 'date', min: today(), max: addDays(today(), 180), value: state.date >= today() ? state.date : today(), required: true });
