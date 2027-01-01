@@ -34,7 +34,6 @@ export default async (req: Request) => {
   if (!area || !validText(input.first_name, 80) || !validText(input.surname, 120) ||
       !validText(input.phone, 24) || !validText(input.address, 240) ||
       !validText(input.email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(input.email).trim()) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(String(input.birth_date || '')) ||
       !validText(input.locality, 100) || ![30, 60].includes(duration) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) ||
       input.privacy_accepted !== true) return json(400, { error: 'Revisa los datos de la solicitud.' });
