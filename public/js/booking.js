@@ -276,7 +276,7 @@ async function recognizeCustomer() {
   try {
     const response = await fetch('/.netlify/functions/recognize-customer', {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ first_name: first, surname })
+      body: JSON.stringify({ first_name: first, surname, phone: value('phone') })
     });
     const result = await response.json().catch(() => ({}));
     if (requestId !== recognitionRequest) return;
@@ -317,6 +317,12 @@ for (const id of ['first-name','surname']) $('#' + id).addEventListener('input',
 for (const id of ['first-name','surname']) $('#' + id).addEventListener('change', () => {
   clearTimeout(recognitionTimer);
   recognizeCustomer();
+});
+$('#phone').addEventListener('input', () => {
+  const status = $('#customer-match-status').textContent;
+  if (!status.startsWith('Hemos encontrado varias fichas')) return;
+  clearTimeout(recognitionTimer);
+  recognitionTimer = setTimeout(recognizeCustomer, 500);
 });
 
 function checkDetails() {
