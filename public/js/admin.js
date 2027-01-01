@@ -863,7 +863,7 @@ function whatsappPhone(rawPhone) {
 
 function whatsappUrl(a, digits) {
   const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\n\nFecha: ${capitalise(longDate(a.date))}\nHora: ${timeRange(a)}\nDuración: ${a.duration} minutos\nPrecio total: ${money(a.total)}\n\n¡Gracias!`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(message)}`;
 }
 
 /** Re-send the confirmation message for an appointment that is already confirmed. */
