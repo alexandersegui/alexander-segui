@@ -9,7 +9,7 @@ function norm(value: string) {
 async function sign(payload: string, secret: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
 }
 
 export default async (req: Request) => {
@@ -36,9 +36,9 @@ export default async (req: Request) => {
   const matches = rows.filter(row => norm(row.first_name) === norm(first) && norm(row.surname) === norm(surname));
   if (!matches.length) return json(200, { status: 'new' });
   if (matches.length > 1) {
-    const phone = typeof input.phone === 'string' ? input.phone.replace(/\\s/g, '') : '';
+    const phone = typeof input.phone === 'string' ? input.phone.replace(/\s/g, '') : '';
     if (!phone) return json(200, { status: 'multiple' });
-    const exact = matches.filter(row => String(row.phone).replace(/\\s/g, '') === phone);
+    const exact = matches.filter(row => String(row.phone).replace(/\s/g, '') === phone);
     if (exact.length !== 1) return json(200, { status: 'multiple-phone' });
     matches.splice(0, matches.length, exact[0]);
   }
