@@ -230,15 +230,25 @@ function setError(id, message) {
 }
 
 function birthDateISO() {
-  const raw = value('birth-date');
-  const match = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
-  if (!match) return '';
-  const day = match[1].padStart(2, '0');
-  const month = match[2].padStart(2, '0');
-  const year = match[3];
-  const iso = `${year}-${month}-${day}`;
-  const parsed = new Date(`${iso}T12:00:00`);
-  return parsed.getFullYear() === Number(year) && parsed.getMonth() + 1 === Number(month) && parsed.getDate() === Number(day) && iso <= today() ? iso : '';
+  const raw = value('birth-date').trim();
+  const compact = raw.replace(/\D/g, '');
+  let day, month, year;
+  const separated = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if (separated) {
+    [, day, month, year] = separated;
+  } else if (compact.length === 8) {
+    day = compact.slice(0, 2);
+    month = compact.slice(2, 4);
+    year = compact.slice(4, 8);
+  } else {
+    return '';
+  }
+  day = day.padStart(2, '0');
+  month = month.padStart(2, '0');
+  const iso = year + '-' + month + '-' + day;
+  const parsed = new Date(iso + 'T12:00:00');
+  return parsed.getFullYear() === Number(year) && parsed.getMonth() + 1 === Number(month) &&
+    parsed.getDate() === Number(day) && iso <= today() ? iso : '';
 }
 
 function checkDetails() {
