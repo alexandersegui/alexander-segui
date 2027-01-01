@@ -45,3 +45,7 @@ Until the panel manages them, both are in `public/js/fixtures.js`.
 ## Font
 
 Onest, self-hosted under the SIL Open Font License (`public/assets/fonts/ONEST-LICENSE.txt`).
+
+## Netlify preview
+
+The `pruebas` branch is configured for branch previews. Its preview URL is `https://pruebas--alexander-segui.netlify.app`.
