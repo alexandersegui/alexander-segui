@@ -391,7 +391,7 @@ async function openCustomer(customer,visits) {
       h('p',{class:'detail-text'},'Notas internas, visibles únicamente en administración. Añade una observación por fecha.'),
       notes.length?h('div',{class:'customer-history'},notes.map(n=>h('article',{class:'patient-note'},
         h('strong',null,new Date(n.note_date+'T12:00:00').toLocaleDateString('es-ES')),
-        h('p',null,n.content))):h('p',{class:'empty'},'Todavía no hay observaciones registradas.'));
+        h('p',null,n.content)))):h('p',{class:'empty'},'Todavía no hay observaciones registradas.'));
   };
   showDialog(`${customer.first_name} ${customer.surname}`,null,
     h('dl',{class:'detail-list'},rows.map(([label,value])=>h('div',null,h('dt',null,label),h('dd',null,value||'—')))),
