@@ -22,21 +22,29 @@ export default async (req: Request) => {
   const surname = typeof input.surname === 'string' ? input.surname.trim() : '';
   if (!first || first.length > 80 || !surname || surname.length > 120) return json(400, { error: 'Introduce nombre y apellidos.' });
 
-  const params = new URLSearchParams({
-    select: 'id,first_name,surname,phone',
-    first_name: 'ilike.' + first,
-    surname: 'ilike.' + surname,
-    limit: '100'
-  });
-  const response = await fetch(`${SUPABASE_URL}/rest/v1/customers?${params}`, {
-    headers: { apikey: key, Authorization: `Bearer ${key}` }
-  });
-  if (!response.ok) {
-    const details = await response.text();
-    console.error('Customer recognition query failed', { status: response.status, details });
-    return json(503, { error: 'No se ha podido comprobar el registro. Inténtalo de nuevo.' });
+  // Compare normalized names locally so PostgREST's accent-sensitive filters
+  // cannot exclude matches such as "Álvaro" vs "alvaro".
+  const params = new URLSearchParams({ select: 'id,first_name,surname,phone', order: 'id.asc' });
+  const rows: any[] = [];
+  const pageSize = 1000;
+  for (let offset = 0; ; offset += pageSize) {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/customers?${params}`, {
+      headers: {
+        apikey: key,
+        Authorization: `Bearer ${key}`,
+        Range: `${offset}-${offset + pageSize - 1}`,
+        'Range-Unit': 'items'
+      }
+    });
+    if (!response.ok) {
+      const details = await response.text();
+      console.error('Customer recognition query failed', { status: response.status, details });
+      return json(503, { error: 'No se ha podido comprobar el registro. Inténtalo de nuevo.' });
+    }
+    const page = await response.json() as any[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
   }
-  const rows = await response.json() as any[];
   const matches = rows.filter(row => norm(row.first_name) === norm(first) && norm(row.surname) === norm(surname));
   if (!matches.length) return json(200, { status: 'new' });
   if (matches.length > 1) {
