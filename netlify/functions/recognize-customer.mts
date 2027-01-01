@@ -31,7 +31,11 @@ export default async (req: Request) => {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/customers?${params}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` }
   });
-  if (!response.ok) return json(503, { error: 'No se ha podido comprobar el registro. Inténtalo de nuevo.' });
+  if (!response.ok) {
+    const details = await response.text();
+    console.error('Customer recognition query failed', { status: response.status, details });
+    return json(503, { error: 'No se ha podido comprobar el registro. Inténtalo de nuevo.' });
+  }
   const rows = await response.json() as any[];
   const matches = rows.filter(row => norm(row.first_name) === norm(first) && norm(row.surname) === norm(surname));
   if (!matches.length) return json(200, { status: 'new' });
