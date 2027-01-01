@@ -6,7 +6,7 @@ export default async (req: Request) => {
   if(req.method!=='GET') return json(405,{error:'Método no permitido.'});
   const key=Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if(!key) return json(503,{error:'Disponibilidad temporalmente no disponible.'});
-  const headers={apikey:key};
+  const headers={apikey:key,Authorization:`Bearer ${key}`};
   const from=new Date();
   const to=new Date(from.getTime()+60*86400000);
   const iso=(d:Date)=>d.toISOString();
