@@ -133,6 +133,8 @@ export default async (req: Request) => {
       p_first_name: input.first_name.trim(),
       p_surname: input.surname.trim(),
       p_phone: input.phone.trim(),
+      p_email: input.email.trim().toLowerCase(),
+      p_birth_date: input.birth_date,
       p_address: input.address.trim(),
       p_locality: input.locality.trim(),
       p_postal_code: postal,
