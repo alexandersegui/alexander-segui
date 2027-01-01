@@ -10,6 +10,26 @@
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <script>
+    window.addEventListener('error', function (event) {
+      var target = document.getElementById('admin-login-error');
+      if (target) target.textContent = 'Error al cargar el panel: ' + (event.message || 'No se pudo cargar un archivo JavaScript.');
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      var target = document.getElementById('admin-login-error');
+      if (target) target.textContent = 'Error de conexión o JavaScript: ' + (event.reason && event.reason.message ? event.reason.message : String(event.reason || 'Error desconocido'));
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = document.getElementById('admin-login-form');
+      if (form) form.addEventListener('submit', function (event) {
+        if (!window.__adminLoginHandlerReady) {
+          event.preventDefault();
+          var target = document.getElementById('admin-login-error');
+          if (target) target.textContent = 'El panel no ha terminado de cargar. Recarga la página o inténtalo en unos segundos.';
+        }
+      }, true);
+    });
+  </script>
   <script type="module" src="/js/admin.js"></script>
 </head>
 <body class="admin">
