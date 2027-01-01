@@ -128,7 +128,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--navy); }
 .footer-main nav a { text-decoration: none; padding-block: 0.4rem; }
 .footer-main nav a:hover { text-decoration: underline; }
 .footer-brand { display: inline-flex; align-items: center; }
-.footer-brand img { display: block; width: min(190px, 52vw); max-height: 48px; object-fit: contain; object-position: left center; }
+.footer-brand img { display: block; width: min(210px, 52vw); max-height: 54px; object-fit: contain; object-position: left center; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
 .footer-base { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 2rem; font-size: 0.875rem; color: var(--slate-light); }
 .admin-link { margin-left: auto; padding-block: 0.6rem; font-size: 0.8125rem; color: #86a3b4; text-decoration: none; }
 .admin-link:hover { color: var(--white); text-decoration: underline; }
