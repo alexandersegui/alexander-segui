@@ -57,8 +57,27 @@ async function loadAppointments() {
   });
 }
 
-try { await loadAppointments(); await loadCalendarAvailability(); await loadCustomers(); } catch (error) {
-  document.body.innerHTML = '<main style="max-width:600px;margin:10vh auto;padding:24px;font:16px system-ui"><h1>No se han podido cargar las citas</h1><p>Comprueba la conexión y los permisos de Supabase. No se mostrarán datos ficticios.</p></main>';
+try {
+  await loadAppointments();
+  await loadCalendarAvailability();
+  await loadCustomers();
+} catch (error) {
+  const detail = [error?.message, error?.code, error?.details, error?.hint].filter(Boolean).join(' · ');
+  document.body.innerHTML = '';
+  const main = document.createElement('main');
+  main.style.cssText = 'max-width:600px;margin:10vh auto;padding:24px;font:16px system-ui;color:#102b3b';
+  const title = document.createElement('h1');
+  title.textContent = 'No se han podido cargar los datos';
+  const explanation = document.createElement('p');
+  explanation.textContent = 'Comprueba la conexión y los permisos de Supabase. No se mostrarán datos ficticios.';
+  main.append(title, explanation);
+  if (detail) {
+    const diagnostic = document.createElement('pre');
+    diagnostic.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;background:#f2f5f6;border-radius:8px;font-size:13px';
+    diagnostic.textContent = 'Detalle técnico: ' + detail;
+    main.append(diagnostic);
+  }
+  document.body.append(main);
   throw error;
 }
 import { quote, money, freeSlots, holdsSlot, isPast, closedReason, workingIntervals, blocksOn } from './booking-rules.js';
