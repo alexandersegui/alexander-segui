@@ -816,14 +816,31 @@ function finish(message) {
 }
 
 async function setStatus(a, status) {
+  // Open the WhatsApp tab synchronously from the user's click so Safari does not block it.
+  const whatsappTab = status === 'confirmed' ? window.open('about:blank', '_blank') : null;
   const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', a.id);
-  if (error) { toast('No se ha podido guardar el cambio. Inténtalo de nuevo.'); return; }
+  if (error) {
+    if (whatsappTab) whatsappTab.close();
+    toast('No se ha podido guardar el cambio. Inténtalo de nuevo.');
+    return;
+  }
   a.status = status;
   finish({
     confirmed: `Cita de ${a.client.firstName} confirmada.`,
     rejected: 'Solicitud rechazada. El hueco vuelve a estar libre.',
     cancelled: 'Cita cancelada. El hueco vuelve a estar libre.',
   }[status]);
+  if (status === 'confirmed') {
+    const rawPhone = String(a.client.phone || '').trim();
+    let phone = rawPhone.replace(/[^\\d+]/g, '');
+    if (phone.startsWith('00')) phone = '+' + phone.slice(2);
+    if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
+    const digits = phone.replace(/\\D/g, '');
+    const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
+    const url = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+    if (whatsappTab) whatsappTab.location.href = url;
+    else toast('Cita confirmada. Safari ha bloqueado la apertura de WhatsApp; abre la ficha del cliente para contactar.');
+  }
 }
 
 
