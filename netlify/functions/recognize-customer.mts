@@ -4,7 +4,7 @@ function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 }
 function norm(value: string) {
-  return value.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().toLowerCase();
+  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 }
 async function sign(payload: string, secret: string) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -26,7 +26,7 @@ export default async (req: Request) => {
     select: 'id,first_name,surname,phone',
     first_name: 'ilike.' + first,
     surname: 'ilike.' + surname,
-    limit: '10'
+    limit: '100'
   });
   const response = await fetch(`${SUPABASE_URL}/rest/v1/customers?${params}`, {
     headers: { apikey: key, Authorization: `Bearer ${key}` }
