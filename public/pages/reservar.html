@@ -23,7 +23,6 @@
   </header>
 
   <main class="wrap booking" id="contenido">
-    <p class="preview-note"><strong>Vista previa.</strong> Los horarios son de ejemplo y las solicitudes todavía no se envían.</p>
     <h1>Reservar una cita</h1>
 
     <div class="booking-grid">
@@ -125,11 +124,7 @@
               <span>Acepto que Alexander Segui Fisioterapia use estos datos para gestionar mi cita.</span>
             </label>
             <p class="field-error" id="privacy-error"></p>
-            <label class="check">
-              <input type="checkbox" id="whatsapp">
-              <span>Quiero recibir avisos sobre mis citas por WhatsApp. <em>Opcional</em></span>
-            </label>
-          </div>
+</div>
         </section>
 
         <div class="step-actions">
@@ -139,8 +134,9 @@
       </form>
 
       <section class="done" id="done" hidden>
-        <h2 tabindex="-1">Has completado el recorrido de la reserva</h2>
-        <p>Esto es una vista previa: la solicitud no se ha enviado ni guardado, y el hueco sigue libre. Así quedaría la cita:</p>
+        <h2 tabindex="-1">Solicitud enviada</h2>
+        <p id="done-message">Tu solicitud se ha guardado correctamente.</p>
+        <p id="done-reference"></p>
         <dl class="review" id="done-review"></dl>
         <p><a class="button" href="/">Volver al inicio</a></p>
       </section>
