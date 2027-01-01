@@ -318,6 +318,8 @@ function requestRow(a) {
         button('Rechazar cita', () => openRelease(a), 'button-quiet'),
       ],
       a.status === 'confirmed' && [
+        button(a.attended === true ? 'Asistió ✓' : 'Marcar asistencia', () => openDetail(a), 'button-quiet'),
+        button('Enviar confirmación por WhatsApp Business', () => sendConfirmation(a), 'button-quiet'),
         button('Modificar cita', () => openEdit(a), 'button-quiet'),
         button('Cancelar cita', () => openRelease(a), 'button-quiet'),
       ]));
