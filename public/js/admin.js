@@ -324,6 +324,36 @@ function viewCustomers() {
   draw();
   return [heading('Clientes'),h('p',{class:'empty'},'Registro de clientes guardados en la base de datos. Desde aquí puedes consultar sus datos y su historial de citas.'),search,count,list];
 }
+function editCustomer(customer) {
+  const field=(label,input)=>h('label',null,label,input);
+  const first=h('input',{id:'customer-edit-first',value:customer.first_name||'',maxlength:'80',required:true});
+  const surname=h('input',{id:'customer-edit-surname',value:customer.surname||'',maxlength:'120',required:true});
+  const phone=h('input',{id:'customer-edit-phone',type:'tel',value:customer.phone||'',maxlength:'24',required:true});
+  const email=h('input',{id:'customer-edit-email',type:'email',value:customer.email||'',maxlength:'254'});
+  const birth=h('input',{id:'customer-edit-birth',type:'date',value:customer.birth_date||''});
+  const address=h('input',{id:'customer-edit-address',value:customer.address||'',maxlength:'240',required:true});
+  const postal=h('input',{id:'customer-edit-postal',inputmode:'numeric',value:customer.postal_code||'',maxlength:'5',required:true});
+  const locality=h('input',{id:'customer-edit-locality',value:customer.locality||'',maxlength:'120',required:true});
+  const treatment=h('textarea',{id:'customer-edit-treatment',maxlength:'2000',placeholder:'Ej.: zona lumbar, cervicales, hombro…'},customer.treatment_area||'');
+  const message=h('p',{class:'edit-note',role:'status'});
+  const save=button('Guardar ficha',async()=>{
+    if(!first.value.trim()||!surname.value.trim()||!phone.value.trim()||!address.value.trim()||!/^\\d{5}$/.test(postal.value.trim())||!locality.value.trim()){
+      message.textContent='Completa nombre, apellidos, teléfono y dirección, y revisa el código postal y la población.';return;
+    }
+    save.disabled=true;
+    const patch={first_name:first.value.trim(),surname:surname.value.trim(),phone:phone.value.trim(),email:email.value.trim()||null,birth_date:birth.value||null,address:address.value.trim(),postal_code:postal.value.trim(),locality:locality.value.trim(),treatment_area:treatment.value.trim()||null,updated_at:new Date().toISOString()};
+    const {data,error}=await supabase.from('customers').update(patch).eq('id',customer.id).select('id,first_name,surname,phone,email,birth_date,treatment_area,address,locality,postal_code,created_at').single();
+    if(error){message.textContent='No se ha podido guardar la ficha: '+error.message;save.disabled=false;return;}
+    const index=customerRecords.findIndex(x=>x.id===customer.id);
+    if(index>=0) customerRecords[index]=data;
+    finish('Ficha de cliente actualizada.');
+    openCustomer(data,appointments.filter(a=>a.client.id===data.id).sort(byTime));
+  });
+  showDialog('Editar ficha del cliente',null,
+    h('div',{class:'calendar-edit-form'},field('Nombre',first),field('Apellidos',surname),field('Teléfono',phone),field('Correo electrónico',email),field('Fecha de nacimiento',birth),field('Dirección',address),field('Código postal',postal),field('Población',locality),field('Zona a tratar (texto libre)',treatment),message,
+      h('div',{class:'detail-actions'},save,button('Cancelar',()=>openCustomer(customer,appointments.filter(a=>a.client.id===customer.id).sort(byTime)),'button-quiet'))));
+}
+
 function openCustomer(customer,visits) {
   const town=towns.find(t=>t.postalCode===customer.postal_code);
   const rows=[
