@@ -35,7 +35,9 @@ function drawMap() {
   add('path', { d:'M0 0 H760 V520 H0Z', fill:'#00263a' });
   // One continuous coastline line; no inset sea panel or rectangular image edge.
   add('path', { d:'M548 -30 C542 8 557 45 568 78 C584 112 565 146 570 184 C574 217 600 239 626 258 C654 278 685 274 710 294 C735 314 748 345 785 370', fill:'none', stroke:'#7897a8', 'stroke-width':2.5, 'stroke-linecap':'round' });
-  add('text', { x:666,y:190,fill:'#9db6c5','font-size':15,'font-weight':600,'text-anchor':'middle' }).textContent='Mar Mediterráneo';
+  const seaLabel = add('text', { x:666,y:183,fill:'#9db6c5','font-size':15,'font-weight':600,'text-anchor':'middle' });
+  add('tspan', { x:666,dy:0 }, seaLabel).textContent='Mar';
+  add('tspan', { x:666,dy:19 }, seaLabel).textContent='Mediterráneo';
   // A few very faint cartographic curves to give the land illustration depth.
   add('path', { d:'M30 118 C155 76 252 92 348 137 S480 164 535 128', fill:'none', stroke:'#16475c', 'stroke-width':2, opacity:.7 });
   add('path', { d:'M20 420 C150 382 260 400 360 438 S480 455 548 418', fill:'none', stroke:'#16475c', 'stroke-width':2, opacity:.55 });
