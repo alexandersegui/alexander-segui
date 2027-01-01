@@ -222,6 +222,41 @@ function agendaRow(a) {
     statusTag(a));
 }
 
+function viewBilling() {
+  const now = today();
+  const month = now.slice(0, 7);
+  const confirmed = appointments.filter(a => a.status === 'confirmed');
+  const pending = appointments.filter(a => a.status === 'pending');
+  const inMonth = list => list.filter(a => a.date.slice(0, 7) === month);
+  const sum = list => list.reduce((total, a) => total + Number(a.total || 0), 0);
+  const confirmedMonth = inMonth(confirmed);
+  const pendingMonth = inMonth(pending);
+  const totalConfirmed = sum(confirmed);
+  const monthConfirmed = sum(confirmedMonth);
+  const pendingTotal = sum(pending);
+  const monthPending = sum(pendingMonth);
+  const rows = [...confirmedMonth].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
+  return [
+    heading('Facturación'),
+    h('p',{class:'empty'},'Resumen de importes de las citas. Las cantidades confirmadas son importes de citas confirmadas, no cobros verificados.'),
+    h('dl',{class:'figures'},
+      ...[
+        ['Importe confirmado este mes',money(monthConfirmed)],
+        ['Importe confirmado acumulado',money(totalConfirmed)],
+        ['Pendiente de confirmar este mes',money(monthPending)],
+        ['Pendiente de confirmar total',money(pendingTotal)]
+      ].map(([label,amount])=>h('div',null,h('dt',null,label),h('dd',null,amount)))),
+    h('section',{class:'billing-detail'},
+      h('h2',null,'Citas confirmadas este mes'),
+      rows.length ? h('div',{class:'requests'},rows.map(a=>h('article',{class:'request'},
+        h('div',{class:'request-when'},h('strong',null,capitalise(shortDate(a.date))),h('span',null,hhmm(a.start))),
+        h('div',{class:'request-who'},h('strong',null,fullName(a)),h('p',null,a.client.town.name)),
+        h('div',{class:'request-price'},h('strong',null,money(a.total))),
+        h('div',{class:'request-actions'},button('Ver detalle',()=>openDetail(a),'button-quiet')))))
+      : h('p',{class:'empty'},'Todavía no hay citas confirmadas este mes.'))
+  ];
+}
+
 function viewSummary() {
   const next = upcoming('confirmed')[0];
   const pending = upcoming('pending');
@@ -875,7 +910,7 @@ function sendConfirmation(a) {
 
 function viewAvailability() {
   const root = h('section', { class: 'availability-settings' },
-    heading('Disponibilidad'),
+    heading('Disponibilidad y configuración'),
     h('p', { class: 'empty' }, 'Configura el horario habitual y crea excepciones o bloqueos para fechas concretas. Los cambios se guardan en la base de datos.'),
     h('h2', null, 'Horario habitual semanal'),
     h('p', null, 'Introduce los turnos de cada día en formato HH:MM-HH:MM, separados por comas. Ejemplo: 09:00-14:00, 16:00-20:00. Deja vacío si no trabaja ese día.'),
@@ -907,7 +942,7 @@ function viewAvailability() {
       h('button', { class: 'button', type: 'submit' }, 'Crear bloqueo')),
     h('div', { id: 'blocks-list' }),
     h('p', { id: 'availability-message', role: 'status' }));
-  $('#vista').replaceChildren(root);
+  $('#vista').replaceChildren(...viewCalendar(), root);
   const message = $('#availability-message');
   const weekly = $('#weekly-form');
   const override = $('#override-form');
@@ -966,7 +1001,7 @@ function viewAvailability() {
 }
 
 // --- Routing ----------------------------------------------------------------
-const views = { resumen: viewSummary, calendario: viewCalendar, solicitudes: viewRequests, confirmadas: viewConfirmed, clientes: viewCustomers, configuracion: viewAvailability };
+const views = { resumen: viewSummary, facturacion: viewBilling, calendario: viewAvailability, solicitudes: viewRequests, confirmadas: viewConfirmed, clientes: viewCustomers };
 
 let current = 'resumen';
 
