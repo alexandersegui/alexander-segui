@@ -243,3 +243,34 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
     background: var(--white); color: var(--navy); font: inherit; font-weight: 600;
   }
 }
+
+
+/* Mobile weekly calendar: show all seven days without horizontal scrolling. */
+@media (max-width: 56rem) {
+  .cal-scroll:has(.week.is-week) { overflow-x: hidden; }
+  .week.is-week {
+    min-width: 0;
+    width: 100%;
+    grid-template-columns: 2.35rem repeat(7, minmax(0, 1fr));
+  }
+  .week.is-week .week-day {
+    min-width: 0;
+    padding: .35rem .05rem;
+    font-size: .65rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .week.is-week .week-day strong { font-size: .9rem; }
+  .week.is-week .week-day small { display: none; }
+  .week.is-week .hours span { right: .15rem; font-size: .62rem; }
+  .week.is-week .event {
+    left: 1px;
+    right: 1px;
+    padding: .1rem .12rem;
+    border-radius: 4px;
+    font-size: .62rem;
+    line-height: 1.15;
+  }
+  .week.is-week .event span { white-space: normal; overflow-wrap: anywhere; }
+  .week.is-week .event span + span { display: none; }
+}
