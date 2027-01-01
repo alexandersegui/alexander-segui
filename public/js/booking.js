@@ -383,6 +383,10 @@ $('#back').addEventListener('click', () => goTo(state.step - 1));
 // --- Start ------------------------------------------------------------------
 if (presetPostal) postal.value = presetPostal;
 if (presetLocality) locality.value = presetLocality;
+if (!presetLocality && presetPostal) {
+  const presetArea = serviceAreas.find((area) => area.postalCode === presetPostal);
+  if (presetArea?.towns.length === 1) locality.value = presetArea.towns[0].name;
+}
 fillTownList();
 if (presetPostal || presetLocality) showArea(checkArea(postal.value, locality.value), true);
 (async () => {
