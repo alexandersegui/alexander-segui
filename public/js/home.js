@@ -33,9 +33,8 @@ function drawMap() {
 
   // Flat coastal illustration, matching the original dark hero reference.
   add('path', { d:'M0 0 H760 V520 H0Z', fill:'#00263a' });
-  // Subtle coastal land mass: broad, calm shapes rather than mountain silhouettes.
-  add('path', { d:'M0 0 H760 V350 C735 332 730 308 710 294 C685 274 654 278 626 258 C600 239 574 217 570 184 C565 146 584 112 568 78 C557 53 543 30 550 0Z', fill:'#073247' });
-  add('path', { d:'M550 0 C543 30 557 53 568 78 C584 112 565 146 570 184 C574 217 600 239 626 258 C654 278 685 274 710 294 C730 308 735 332 760 350', fill:'none', stroke:'#7897a8', 'stroke-width':2.5, 'stroke-linecap':'round' });
+  // One continuous coastline line; no inset sea panel or rectangular image edge.
+  add('path', { d:'M548 -30 C542 8 557 45 568 78 C584 112 565 146 570 184 C574 217 600 239 626 258 C654 278 685 274 710 294 C735 314 748 345 785 370', fill:'none', stroke:'#7897a8', 'stroke-width':2.5, 'stroke-linecap':'round' });
   add('text', { x:666,y:190,fill:'#9db6c5','font-size':15,'font-weight':600,'text-anchor':'middle' }).textContent='Mar Mediterráneo';
   // A few very faint cartographic curves to give the land illustration depth.
   add('path', { d:'M30 118 C155 76 252 92 348 137 S480 164 535 128', fill:'none', stroke:'#16475c', 'stroke-width':2, opacity:.7 });
