@@ -910,7 +910,7 @@ function whatsappPhone(rawPhone) {
 }
 
 function whatsappUrl(a, digits) {
-  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
+  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\n\nFecha: ${capitalise(longDate(a.date))}\nHora: ${timeRange(a)}\nDuración: ${a.duration} minutos\nPrecio total: ${money(a.total)}\n\n¡Gracias!`;
   const encoded = encodeURIComponent(message);
   const fallback = `https://wa.me/${digits}?text=${encoded}`;
   // Android: target WhatsApp Business explicitly by package name.
