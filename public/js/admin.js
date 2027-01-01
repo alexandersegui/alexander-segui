@@ -81,7 +81,7 @@ async function loadAppointments() {
     const date = `${get('year')}-${get('month')}-${get('day')}`;
     const minutes = Number(get('hour'))*60+Number(get('minute'));
     const matchedTown = town ? { ...town, surcharge: row.travel_fee_cents/100 } : { name: customer.locality, postalCode: customer.postal_code, surcharge: row.travel_fee_cents/100 };
-    return { id:row.id, date, start:minutes, duration:row.duration_minutes, base:row.base_price_cents/100, surcharge:row.travel_fee_cents/100, total:row.total_price_cents/100, status:row.status, client:{id:customer.id,firstName:customer.first_name,surname:customer.surname,town:matchedTown,address:customer.address,phone:customer.phone} };
+    return { id:row.id, date, start:minutes, duration:row.duration_minutes, base:row.base_price_cents/100, surcharge:row.travel_fee_cents/100, total:row.total_price_cents/100, status:row.status, note:row.customer_note||'', client:{id:customer.id,firstName:customer.first_name,surname:customer.surname,town:matchedTown,address:customer.address,phone:customer.phone} };
   });
 }
 
