@@ -121,6 +121,7 @@ export default async (req: Request) => {
   const travel = area[1] * 1000;
   const headers = {
     apikey: key,
+    Authorization: `Bearer ${key}`,
     'content-type': 'application/json', prefer: 'return=representation',
   };
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/create_booking`, {
