@@ -360,7 +360,7 @@ $('#booking').addEventListener('submit', async (e) => {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.ok) {
-      $('#when-error').textContent = result.error || 'No se ha podido enviar la solicitud. Inténtalo de nuevo.';
+      $('#submit-error').textContent = result.error || 'No se ha podido enviar la solicitud. Inténtalo de nuevo.';
       return;
     }
     $('#done-review').replaceChildren(...reviewRows());
@@ -372,7 +372,7 @@ $('#booking').addEventListener('submit', async (e) => {
     $('#done h2').focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   } catch {
-    $('#when-error').textContent = 'No se ha podido conectar con el servicio de reservas. Comprueba tu conexión e inténtalo de nuevo.';
+    $('#submit-error').textContent = 'No se ha podido conectar con el servicio de reservas. Comprueba tu conexión e inténtalo de nuevo.';
   } finally {
     submitButton.disabled = false;
     submitButton.textContent = 'Enviar solicitud';
