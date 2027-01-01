@@ -354,24 +354,46 @@ function editCustomer(customer) {
       h('div',{class:'detail-actions'},save,button('Cancelar',()=>openCustomer(customer,appointments.filter(a=>a.client.id===customer.id).sort(byTime)),'button-quiet'))));
 }
 
-function openCustomer(customer,visits) {
+async function openCustomer(customer,visits) {
   const town=towns.find(t=>t.postalCode===customer.postal_code);
   const rows=[
-    ['Nombre',`${customer.first_name} ${customer.surname}`],
-    ['Teléfono',customer.phone],
+    ['Nombre',`${customer.first_name} ${customer.surname}`],['Teléfono',customer.phone],
     ['Correo electrónico',customer.email],
     ['Fecha de nacimiento',customer.birth_date?new Date(customer.birth_date+'T12:00:00').toLocaleDateString('es-ES'):'—'],
-    ['Dirección',customer.address],
-    ['Zona a tratar',customer.treatment_area],
-    ['Localidad',customer.locality||town?.name||'—'],
-    ['Código postal',customer.postal_code],
+    ['Dirección',customer.address],['Zona a tratar',customer.treatment_area],
+    ['Localidad',customer.locality||town?.name||'—'],['Código postal',customer.postal_code],
     ['Cliente desde',customer.created_at?new Date(customer.created_at).toLocaleDateString('es-ES'):'—'],
   ];
+  const notesBox=h('section',{class:'patient-notes'});
+  const renderNotes=notes=>{
+    notesBox.replaceChildren(h('h3',null,'Seguimiento y evolución'),
+      h('p',{class:'detail-text'},'Notas internas, visibles únicamente en administración. Añade una observación por fecha.'),
+      notes.length?h('div',{class:'customer-history'},notes.map(n=>h('article',{class:'patient-note'},
+        h('strong',null,new Date(n.note_date+'T12:00:00').toLocaleDateString('es-ES')),
+        h('p',null,n.content))):h('p',{class:'empty'},'Todavía no hay observaciones registradas.'));
+  };
   showDialog(`${customer.first_name} ${customer.surname}`,null,
     h('dl',{class:'detail-list'},rows.map(([label,value])=>h('div',null,h('dt',null,label),h('dd',null,value||'—')))),
     h('h3',null,'Historial de citas'),
     visits.length?h('div',{class:'customer-history'},visits.map(a=>h('button',{type:'button',class:'agenda-row',onclick:()=>openDetail(a)},h('span',null,`${capitalise(longDate(a.date))} · ${timeRange(a)}`),h('strong',null,STATUS[a.status]||a.status),h('span',null,money(a.total))))):h('p',{class:'empty'},'Este cliente todavía no tiene citas registradas.'),
+    notesBox,
     h('div',{class:'detail-actions'},button('Editar ficha',()=>editCustomer(customer),'button-quiet')));
+  const {data:notes,error}=await supabase.from('patient_notes').select('id,note_date,content,created_at').eq('customer_id',customer.id).order('note_date',{ascending:false}).order('created_at',{ascending:false});
+  if(error){renderNotes([]);notesBox.append(h('p',{class:'edit-note'},'No se pudieron cargar las notas: '+error.message));return;}
+  renderNotes(notes||[]);
+  const date=h('input',{type:'date',value:today(),required:true});
+  const content=h('textarea',{maxlength:'5000',placeholder:'Observaciones de la sesión, evolución, respuesta al tratamiento y próximos objetivos…',required:true});
+  const message=h('p',{class:'edit-note',role:'status'});
+  const save=button('Guardar observación',async()=>{
+    if(!date.value||!content.value.trim()){message.textContent='Indica la fecha y escribe la observación.';return;}
+    save.disabled=true;
+    const {data:created,error:saveError}=await supabase.from('patient_notes').insert({customer_id:customer.id,note_date:date.value,content:content.value.trim()}).select('id,note_date,content,created_at').single();
+    if(saveError){message.textContent='No se ha podido guardar: '+saveError.message;save.disabled=false;return;}
+    renderNotes([created,...(notes||[])].sort((a,b)=>b.note_date.localeCompare(a.note_date)));
+    content.value='';message.textContent='Observación guardada.';
+    save.disabled=false;
+  });
+  notesBox.append(h('div',{class:'calendar-edit-form'},h('label',null,'Fecha',date),h('label',null,'Observación / evolución',content),message,save));
 }
 
 
