@@ -59,22 +59,6 @@
         </section>
 
         <section class="step" data-step="2" hidden>
-          <h2 tabindex="-1">¿Dónde será la visita?</h2>
-          <div class="field-row field-row-postal">
-            <div class="field">
-              <label for="postal">Código postal</label>
-              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
-            </div>
-            <div class="field">
-              <label for="locality">Localidad</label>
-              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
-              <datalist id="town-list"></datalist>
-            </div>
-          </div>
-          <p class="area-status" id="area-status" role="status"></p>
-        </section>
-
-        <section class="step" data-step="3" hidden>
           <h2 tabindex="-1">Tus datos</h2>
           <div class="field-row">
             <div class="field">
@@ -126,6 +110,22 @@
             <textarea id="customer-observations" maxlength="1000" rows="3" placeholder="Por ejemplo, si prefieres que la visita sea en otra dirección, indícalo aquí."></textarea>
             <p class="field-hint">Indica, por ejemplo, si deseas recibir la terapia en una dirección distinta a la habitual.</p>
           </div>
+        </section>
+
+        <section class="step" data-step="3" hidden>
+          <h2 tabindex="-1">¿Dónde será la visita?</h2>
+          <div class="field-row field-row-postal">
+            <div class="field">
+              <label for="postal">Código postal</label>
+              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
+            </div>
+            <div class="field">
+              <label for="locality">Localidad</label>
+              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
+              <datalist id="town-list"></datalist>
+            </div>
+          </div>
+          <p class="area-status" id="area-status" role="status"></p>
         </section>
 
         <section class="step" data-step="4" hidden>
