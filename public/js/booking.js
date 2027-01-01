@@ -10,7 +10,7 @@ applyAssets();
 const STEPS = ['Día y hora', 'Zona', 'Tus datos', 'Revisión'];
 let availability = null;
 let availabilityError = false;
-let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 15 };
+let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 30 };
 let booked = [], blocks = [], overrides = [];
 const lastDay = addDays(today(), 60);
 const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
@@ -51,7 +51,7 @@ async function loadAvailability() {
     if(!response.ok) throw new Error('availability');
     availability=await response.json();
     const s=availability.settings||{};
-    dynamicSettings={horizonDays:Math.min(60,Number(s.booking_horizon_days)||60),minNotice:Number(s.min_notice_minutes??120),slotStep:Number(s.slot_step_minutes??30),buffer:Number(s.buffer_minutes??15)};
+    dynamicSettings={horizonDays:Math.min(60,Number(s.booking_horizon_days)||60),minNotice:Number(s.min_notice_minutes??120),slotStep:Number(s.slot_step_minutes??30),buffer:Number(s.buffer_minutes??30)};
     overrides=availability.overrides||[];
     booked=(availability.appointments||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
     blocks=(availability.blocks||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
