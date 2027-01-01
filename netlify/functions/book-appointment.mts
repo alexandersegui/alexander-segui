@@ -71,7 +71,7 @@ export default async (req: Request) => {
   }
 
   // Enforce the live admin-configured availability on the server as well.
-  const apiHeaders = { apikey: key };
+  const apiHeaders = { apikey: key, Authorization: `Bearer ${key}` };
   const dayOfWeek = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const dayStart = new Date(Date.UTC(year, month - 1, day)).toISOString();
   const dayEnd = new Date(Date.UTC(year, month - 1, day + 1)).toISOString();
