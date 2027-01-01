@@ -340,6 +340,138 @@ function openCustomer(customer,visits) {
     visits.length?h('div',{class:'customer-history'},visits.map(a=>h('button',{type:'button',class:'agenda-row',onclick:()=>openDetail(a)},h('span',null,`${capitalise(longDate(a.date))} · ${timeRange(a)}`),h('strong',null,STATUS[a.status]||a.status),h('span',null,money(a.total))))):h('p',{class:'empty'},'Este cliente todavía no tiene citas registradas.'));
 }
 
+
+function openManualBooking() {
+  const customerMode = h('select', { id: 'manual-customer-mode' },
+    h('option', { value: 'existing' }, 'Cliente existente'),
+    h('option', { value: 'new' }, 'Cliente nuevo'));
+  const existingWrap = h('div', { id: 'manual-existing-wrap' });
+  const customerSelect = h('select', { id: 'manual-customer', required: true },
+    h('option', { value: '' }, 'Selecciona un cliente'),
+    ...customerRecords.map(c => h('option', { value: c.id }, c.first_name + ' ' + c.surname + ' · ' + c.phone)));
+  existingWrap.append(h('label', null, 'Cliente registrado', customerSelect));
+  const newWrap = h('div', { id: 'manual-new-wrap', hidden: true, class: 'calendar-edit-form' });
+  const first = h('input', { id: 'manual-first', maxlength: '80', required: true });
+  const surname = h('input', { id: 'manual-surname', maxlength: '120', required: true });
+  const phone = h('input', { id: 'manual-phone', type: 'tel', maxlength: '24', required: true });
+  const address = h('input', { id: 'manual-address', maxlength: '240', required: true });
+  const postal = h('select', { id: 'manual-postal', required: true },
+    h('option', { value: '' }, 'Selecciona código postal'),
+    ...[...new Set(towns.map(t => t.postalCode))].map(code => h('option', { value: code }, code)));
+  const locality = h('select', { id: 'manual-locality', required: true }, h('option', { value: '' }, 'Selecciona localidad'));
+  const field = (label, input) => h('label', null, label, input);
+  newWrap.append(field('Nombre', first), field('Apellidos', surname), field('Teléfono', phone),
+    field('Dirección', address), field('Código postal', postal), field('Localidad', locality));
+  postal.addEventListener('change', () => {
+    locality.replaceChildren(h('option', { value: '' }, 'Selecciona localidad'),
+      ...towns.filter(t => t.postalCode === postal.value).map(t => h('option', { value: t.name }, t.name)));
+  });
+  const date = h('input', { id: 'manual-date', type: 'date', min: today(), value: state.date, required: true });
+  const time = h('input', { id: 'manual-time', type: 'time', value: '09:00', required: true, step: '900' });
+  const duration = h('select', { id: 'manual-duration' },
+    h('option', { value: '30' }, '30 minutos'), h('option', { value: '60' }, '60 minutos'));
+  const repeat = h('select', { id: 'manual-repeat' },
+    h('option', { value: 'once' }, 'Solo esta cita'),
+    h('option', { value: 'weekly' }, 'Cada semana'));
+  const untilWrap = h('label', { id: 'manual-until-wrap', hidden: true }, 'Repetir hasta',
+    h('input', { id: 'manual-until', type: 'date', min: date.value, value: addDays(date.value, 28) }));
+  repeat.addEventListener('change', () => { untilWrap.hidden = repeat.value !== 'weekly'; });
+  const message = h('p', { class: 'edit-note', role: 'status' });
+  const summary = h('p', { class: 'edit-note' }, 'La cita se guardará directamente como confirmada.');
+  const save = button('Revisar y reservar', async () => {
+    save.disabled = true;
+    message.textContent = 'Comprobando disponibilidad…';
+    try {
+      let customer;
+      if (customerMode.value === 'existing') {
+        customer = customerRecords.find(c => c.id === customerSelect.value);
+        if (!customer) throw new Error('Selecciona un cliente registrado.');
+      } else {
+        const postalCode = postal.value;
+        const town = towns.find(t => t.postalCode === postalCode && t.name === locality.value);
+        if (!town || !first.value.trim() || !surname.value.trim() || !phone.value.trim() || !address.value.trim()) {
+          throw new Error('Completa todos los datos del cliente y comprueba su localidad.');
+        }
+        customer = { first_name:first.value.trim(), surname:surname.value.trim(), phone:phone.value.trim(),
+          address:address.value.trim(), locality:town.name, postal_code:postalCode };
+      }
+      const town = towns.find(t => t.postalCode === customer.postal_code);
+      if (!town) throw new Error('La localidad del cliente no está dentro de la zona de servicio.');
+      const minutes = Number(duration.value);
+      const startDate = date.value;
+      const lastDate = repeat.value === 'weekly' ? $('#manual-until').value : startDate;
+      if (!startDate || !lastDate || lastDate < startDate) throw new Error('Revisa las fechas de la serie.');
+      if (repeat.value === 'weekly' && lastDate > addDays(today(), 60)) throw new Error('La serie no puede superar los próximos 60 días.');
+      const [hour, minute] = time.value.split(':').map(Number);
+      if (!time.value || minute % 15) throw new Error('Elige una hora en intervalos de 15 minutos.');
+      const dates = [];
+      for (let d = startDate; d <= lastDate; d = addDays(d, 1)) {
+        if (repeat.value === 'once' || weekday(d) === weekday(startDate)) dates.push(d);
+      }
+      if (!dates.length) throw new Error('No hay fechas que reservar.');
+      const [{ data: settingRows, error: settingsError }, { data: overrideRows, error: overridesError },
+        { data: blockRows, error: blocksError }] = await Promise.all([
+        supabase.from('business_settings').select('weekly_schedule,buffer_minutes').eq('id', true),
+        supabase.from('availability_overrides').select('*').gte('service_date', startDate).lte('service_date', lastDate),
+        supabase.from('availability_blocks').select('*').gte('ends_at', new Date(startDate + 'T00:00:00').toISOString()).lte('starts_at', new Date(lastDate + 'T23:59:59').toISOString())
+      ]);
+      if (settingsError || overridesError || blocksError) throw new Error('No se pudo comprobar el horario y los bloqueos.');
+      const live = settingRows?.[0] || {};
+      const buffer = Number(live.buffer_minutes ?? 15);
+      const formatter = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+      const candidates = dates.map(d => {
+        const startAt = new Date(d + 'T' + time.value + ':00');
+        const endAt = new Date(startAt.getTime() + minutes * 60000);
+        const parts = formatter.formatToParts(startAt);
+        const get = type => parts.find(p => p.type === type)?.value;
+        const actualDate = get('year') + '-' + get('month') + '-' + get('day');
+        const localStart = Number(get('hour')) * 60 + Number(get('minute'));
+        const override = (overrideRows || []).find(x => x.service_date === d);
+        const intervals = override ? (override.is_closed ? [] : override.intervals.map(x => x.map(Number)))
+          : (live.weekly_schedule?.[String(weekday(d) % 7)] || []);
+        const within = intervals.some(([a,b]) => localStart >= Number(a) && localStart + minutes <= Number(b));
+        const clash = appointments.some(a => a.date === d && holdsSlot(a) &&
+          localStart < endOf(a) + buffer && localStart + minutes > a.start - buffer);
+        const blocked = (blockRows || []).some(b => {
+          const bs = new Date(b.starts_at), be = new Date(b.ends_at);
+          return startAt < new Date(be.getTime() + buffer*60000) && endAt > new Date(bs.getTime() - buffer*60000);
+        });
+        return { date:d, startAt, endAt, valid: actualDate === d && within && !clash && !blocked && startAt.getTime() > Date.now() };
+      });
+      const unavailable = candidates.filter(x => !x.valid);
+      if (unavailable.length) throw new Error('No se han reservado: ' + unavailable.map(x => x.date).join(', ') + '. Hay fechas pasadas, fuera de horario, bloqueadas u ocupadas. Ajusta la serie para que todas estén libres.');
+      const pricing = quote(town, minutes);
+      if (customerMode.value === 'new') {
+        const { data, error } = await supabase.from('customers').insert(customer).select('id,first_name,surname,phone,address,locality,postal_code,created_at').single();
+        if (error) throw new Error('No se pudo guardar el cliente: ' + error.message);
+        customer = data;
+        customerRecords.unshift(data);
+      }
+      const rows = candidates.map(x => ({
+        customer_id: customer.id, starts_at:x.startAt.toISOString(), ends_at:x.endAt.toISOString(),
+        duration_minutes:minutes, base_price_cents:Math.round(pricing.base*100),
+        travel_fee_cents:Math.round(pricing.surcharge*100), status:'confirmed'
+      }));
+      const { error } = await supabase.from('appointments').insert(rows);
+      if (error) throw new Error('No se pudieron guardar las citas. Puede que algún horario se haya ocupado; revisa antes de volver a intentarlo.');
+      await loadAppointments();
+      finish(candidates.length === 1 ? 'Cita confirmada y guardada.' : candidates.length + ' citas recurrentes confirmadas.');
+    } catch (error) {
+      message.textContent = error.message || 'No se pudo guardar la cita.';
+      save.disabled = false;
+    }
+  });
+  customerMode.addEventListener('change', () => {
+    existingWrap.hidden = customerMode.value !== 'existing';
+    newWrap.hidden = customerMode.value !== 'new';
+  });
+  showDialog('Nueva cita', null,
+    h('div', { class: 'calendar-edit-form' }, field('Tipo de cliente', customerMode), existingWrap, newWrap,
+      field('Fecha', date), field('Hora', time), field('Duración', duration),
+      field('Frecuencia', repeat), untilWrap, summary, message,
+      h('div', { class: 'detail-actions' }, save, button('Cancelar', () => dialog.close(), 'button-quiet'))));
+}
+
 // --- Calendar ---------------------------------------------------------------
 const place = (start, end) => ({
   top: `calc(var(--hour) * ${(start - DAY_START) / 60})`,
@@ -422,6 +554,7 @@ function viewCalendar() {
     heading('Calendario'),
     h('div', { class: 'calendar-quick-actions' }, button('Nueva cita', () => openManualBooking())),
     h('div', { class: 'cal-head' },
+      button('Nueva cita', openManualBooking),
       h('h2', { 'aria-live': 'polite' }, title),
       h('div', { class: 'cal-nav' },
         h('button', { type: 'button', 'data-move': '-1', onclick: () => move(-1) }, 'Anterior'),
