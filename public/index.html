@@ -6,12 +6,10 @@
   <title>Alexander Segui Fisioterapia | Fisioterapia a domicilio en la Marina Alta</title>
   <meta name="description" content="Fisioterapia a domicilio en Dénia, Pego, Ondara, Pedreguer, Orba y otras localidades de la Marina Alta. Consulta el precio en tu localidad y reserva una cita.">
   <meta name="theme-color" content="#00263a">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="/assets/logo/logo-simbolo.png.PNG">
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/home.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module" src="/js/home.js"></script>
 </head>
 <body>
@@ -27,6 +25,7 @@
         <a href="#zonas">Zonas de servicio</a>
         <a href="#sobre-mi">Sobre mí</a>
         <a href="#contacto">Contacto</a>
+        <a href="/admin">Admin</a>
         <a class="button button-small" href="/reservar">Reservar una cita</a>
       </nav>
     </div>
@@ -36,21 +35,14 @@
     <section class="hero">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <h1>Fisioterapia en tu casa</h1>
-          <p class="hero-lead">Alexander Segui se desplaza a tu domicilio en la Marina Alta. Elige tu localidad para ver el precio y reserva el día que mejor te venga.</p>
+          <p class="hero-name">Alexander Seguí</p>
+          <h1>Fisioterapia a domicilio</h1>
+          <p class="hero-lead">Nos desplazamos a tu domicilio en La Marina Alta. Consulta las zonas de servicio y reserva tu sesión de forma sencilla.</p>
 
-          <div class="finder">
-            <label for="town">¿Dónde vives?</label>
-            <select id="town">
-              <option value="">Elige tu localidad</option>
-            </select>
-            <div class="finder-result" id="finder-result" aria-live="polite"></div>
-            <a class="button button-light" id="hero-cta" href="/reservar">Reservar una cita</a>
-          </div>
+          <a class="button button-light hero-booking" href="/reservar">Reservar una cita</a>
         </div>
         <figure class="map">
-          <div id="map" class="real-map" role="application" aria-label="Mapa interactivo de las localidades atendidas"></div>
-          <figcaption>Mapa interactivo de las localidades atendidas · © OpenStreetMap</figcaption>
+          <div id="map" class="real-map" role="img" aria-label="Mapa ilustrado de las localidades atendidas en la Marina Alta"></div>
         </figure>
       </div>
     </section>
@@ -58,16 +50,9 @@
     <section class="section" id="servicios">
       <div class="wrap services">
         <div class="services-intro">
-          <h2>Sesiones de fisioterapia a domicilio</h2>
-          <p>Puedes reservar una sesión de 30 o de 60 minutos. En Dénia y Pego se añade el desplazamiento; en el resto de localidades está incluido.</p>
+          <h2>Fisioterapia para todas las etapas de la vida</h2>
+          <p>Ofrecemos atención fisioterapéutica individualizada, adaptada a las necesidades y circunstancias de cada persona. Acompañamos a pacientes de todas las edades, desde la infancia hasta la tercera edad, incluidos niños con discapacidad y personas que requieren una atención especialmente adaptada. Nuestro propósito es favorecer la movilidad, preservar la autonomía y contribuir al bienestar y la calidad de vida de cada paciente.</p>
         </div>
-        <table class="prices">
-          <caption class="visually-hidden">Precio final por localidad y duración</caption>
-          <thead>
-            <tr><th scope="col">Localidad</th><th scope="col">30 min</th><th scope="col">60 min</th></tr>
-          </thead>
-          <tbody id="price-rows"></tbody>
-        </table>
       </div>
     </section>
 
@@ -77,11 +62,12 @@
         <div>
           <h2 id="visita-title">Cómo es una visita a domicilio</h2>
           <ol class="steps">
-            <li><strong>Comprueba tu zona.</strong> Con el código postal y la localidad ves al momento si llegamos y cuánto cuesta.</li>
-            <li><strong>Elige día y hora.</strong> El calendario muestra solo los huecos libres para la duración que necesitas.</li>
-            <li><strong>Espera la confirmación.</strong> Alexander revisa la solicitud. Mientras tanto, el hueco queda reservado a tu nombre.</li>
-            <li><strong>Recibe la sesión en casa.</strong> Alexander acude a tu domicilio a la hora acordada.</li>
+            <li><strong>Consulta tu zona y tarifa.</strong> Selecciona tu código postal o población y la duración de la sesión para conocer el precio.</li>
+            <li><strong>Elige día y hora.</strong> En la reserva podrás consultar los huecos disponibles.</li>
+            <li><strong>Solicita tu cita.</strong> Facilita tus datos y envía la solicitud para que Alexander pueda revisarla.</li>
+            <li><strong>Recibe la sesión en casa.</strong> Alexander acudirá a tu domicilio a la hora acordada, una vez confirmada la cita.</li>
           </ol>
+
         </div>
       </div>
     </section>
@@ -89,10 +75,40 @@
     <section class="section" id="zonas">
       <div class="wrap">
         <div class="zones-head">
-          <h2>Zonas de servicio</h2>
-          <p>Las citas son siempre a domicilio y solo en estas localidades. Si la tuya no aparece, de momento no podemos atenderte.</p>
+          <h2>Zonas de servicio y tarifas</h2>
+          <p>Las citas se realizan a domicilio en las localidades indicadas. Consulta la duración y el precio de cada sesión; en Dénia y Pego se aplica un suplemento de desplazamiento.</p>
         </div>
         <div class="zones" id="zones"></div>
+        <div class="finder" aria-labelledby="finder-title">
+          <h3 id="finder-title">Consulta tu zona y tarifa</h3>
+          <p class="finder-intro">Indica tu población o código postal y la duración de la sesión para conocer el precio final.</p>
+          <div class="finder-fields">
+            <label for="finder-postal">Código postal</label>
+            <select id="finder-postal">
+              <option value="">Selecciona un código postal</option>
+            </select>
+            <label for="finder-town">Población</label>
+            <select id="finder-town">
+              <option value="">Selecciona una población</option>
+            </select>
+            <label for="finder-duration">Duración de la sesión</label>
+            <select id="finder-duration">
+              <option value="30">30 minutos</option>
+              <option value="60">60 minutos</option>
+            </select>
+          </div>
+          <div class="finder-result" id="finder-result" aria-live="polite">
+            <span>Selecciona tu zona para consultar el precio.</span>
+          </div>
+          <a class="button finder-booking" id="finder-booking" href="/reservar" hidden>Reservar cita con estos datos</a>
+        </div>
+        <table class="prices">
+          <caption class="visually-hidden">Precio final por localidad y duración</caption>
+          <thead>
+            <tr><th scope="col">Localidad</th><th scope="col">30 min</th><th scope="col">60 min</th></tr>
+          </thead>
+          <tbody id="price-rows"></tbody>
+        </table>
       </div>
     </section>
 
@@ -115,8 +131,8 @@
           <a class="button" href="/reservar">Reservar una cita</a>
         </div>
         <dl class="contact-list">
-          <div><dt>Teléfono y WhatsApp</dt><dd class="is-pending">Pendiente de completar</dd></div>
-          <div><dt>Correo electrónico</dt><dd class="is-pending">Pendiente de completar</dd></div>
+          <div><dt>WhatsApp Business</dt><dd><a href="https://wa.me/34644238232" target="_blank" rel="noopener noreferrer">+34 644 23 82 32</a></dd></div>
+          <div><dt>Correo electrónico</dt><dd><a href="mailto:fisioterapia@alexandersegui.es">fisioterapia@alexandersegui.es</a></dd></div>
           <div><dt>Zona</dt><dd>Marina Alta, Alicante</dd></div>
         </dl>
       </div>
@@ -137,7 +153,6 @@
       </div>
       <div class="footer-base">
         <p>Fisioterapia a domicilio en la Marina Alta</p>
-        <a class="admin-link" href="/admin">Acceso administrador</a>
       </div>
     </div>
   </footer>

@@ -2,7 +2,8 @@
 .hero { background: var(--navy); color: var(--white); overflow: hidden; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: center; padding-block: clamp(2.75rem, 6vw, 5rem); }
 .hero-copy { position: relative; z-index: 1; }
-.hero h1 { font-size: clamp(2.75rem, 6.2vw, 5rem); line-height: 0.98; letter-spacing: -0.035em; }
+.hero-name { margin-bottom: 0.65rem; color: var(--slate-light); font-size: clamp(1.05rem, 1.5vw, 1.3rem); font-weight: 650; letter-spacing: 0.015em; }
+.hero h1 { max-width: 13ch; font-size: clamp(2.35rem, 4.8vw, 3.8rem); line-height: 1.02; letter-spacing: -0.03em; }
 .hero-lead { margin-top: 1.4rem; max-width: 33rem; font-size: 1.1875rem; line-height: 1.55; color: #d7e2e8; }
 
 .finder { margin-top: 2.25rem; max-width: 27rem; display: grid; gap: 0.6rem; }
@@ -16,10 +17,12 @@
 .finder-prices strong { font-size: 2.25rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .finder-prices span, .finder-note { color: #c3d2db; font-size: 1rem; }
 
-/* Real Leaflet map */
-.real-map { width: 100%; min-height: 25rem; height: clamp(25rem, 42vw, 36rem); border-radius: var(--radius); overflow: hidden; background: #dce5e9; z-index: 0; }
-.real-map .leaflet-popup-content-wrapper { border-radius: 0.6rem; font-family: inherit; }
-.real-map .leaflet-control-attribution { font-size: 0.68rem; }
+/* Self-contained illustrated Marina Alta map. */
+.map { min-width: 0; margin: 0; }
+.real-map { width: 100%; min-height: 25rem; height: clamp(25rem, 42vw, 36rem); overflow: hidden; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: 0; z-index: 0; }
+.real-map svg { display: block; width: 100%; height: 100%; min-height: inherit; }
+.hero-booking { margin-top: 2.25rem; }
+.hero-booking:focus-visible { outline-color: var(--slate-light); }
 /* Prices */
 .services { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
 .services-intro p { margin-top: 1.2rem; color: var(--slate-text); max-width: 28rem; }
@@ -78,4 +81,53 @@
   .town:not(.is-major) text { display: none; }
   .town.is-active text { display: inline; }
   .map-sea-label { font-size: 22px; }
+}
+
+
+/* Admin access is kept in the header, away from Netlify's bottom-corner badge. */
+.site-nav .admin-access {
+  margin-inline: .25rem;
+  padding: .45rem .65rem;
+  color: #d7e2e8;
+  font-size: .875rem;
+  text-decoration: none;
+  border: 1px solid rgb(215 226 232 / .35);
+  border-radius: var(--radius);
+  white-space: nowrap;
+}
+.site-nav .admin-access:hover,
+.site-nav .admin-access:focus-visible {
+  color: var(--white);
+  border-color: var(--white);
+  background: rgb(255 255 255 / .08);
+}
+
+/* Desktop map bleed: align its edges with the navy hero instead of showing an inset panel. */
+@media (min-width: 56.001rem) {
+  .map {
+    height: calc(clamp(25rem, 42vw, 36rem) + clamp(2.75rem, 6vw, 5rem) + clamp(2.75rem, 6vw, 5rem));
+    margin-block: calc(0px - clamp(2.75rem, 6vw, 5rem));
+    margin-right: calc(0px - max(1.25rem, (100vw - 74rem) / 2));
+  }
+  .map .real-map { height: 100%; min-height: 0; }
+}
+@media (max-width: 56rem) {
+  .map { margin: 0; height: auto; }
+  .map .real-map { height: clamp(24rem, 75vw, 32rem); min-height: 24rem; }
+}
+
+
+/* Service-area and session price finder */
+.finder { margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.finder h3 { font-size: 1.35rem; }
+.finder-intro { margin-top: .5rem; color: var(--slate-text); }
+.finder-fields { display: grid; gap: .55rem; margin-top: 1.25rem; }
+.finder-fields label { margin-top: .45rem; font-weight: 600; }
+.finder-fields select { width: 100%; min-height: 3rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit; }
+.finder-fields select:focus-visible { outline: 3px solid var(--slate-light); outline-offset: 2px; }
+.finder-result { min-height: 5rem; margin-top: 1rem; padding: 1rem; display: grid; align-content: center; gap: .25rem; background: var(--tint); border-radius: var(--radius); }
+.finder-result strong { font-size: 2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.finder-result small { color: var(--slate-text); }
+@media (min-width: 56.001rem) {
+  .visit > div:last-child { min-width: 0; }
 }

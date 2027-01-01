@@ -80,10 +80,10 @@ h1:focus, h2:focus { outline: none; }
 
 /* Header */
 .site-header { position: sticky; top: 0; z-index: 20; background: var(--white); border-bottom: 1px solid var(--line); }
-.site-header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; flex-wrap: wrap; }
+.site-header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 5.25rem; flex-wrap: wrap; }
 .brand { font-weight: 650; font-size: 1.125rem; letter-spacing: -0.015em; text-decoration: none; line-height: 1.2; }
 .brand span { color: var(--slate-text); font-weight: 500; }
-.brand img { height: 2.75rem; width: auto; }
+.brand img { height: 3.5rem; width: auto; max-width: min( min(32rem, 55vw), 100%); object-fit: contain; }
 .site-nav { display: flex; align-items: center; gap: clamp(1rem, 2.2vw, 2rem); font-size: 1rem; }
 .site-nav a:not(.button) { text-decoration: none; padding-block: 0.5rem; }
 .site-nav a:not(.button):hover { text-decoration: underline; }

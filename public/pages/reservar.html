@@ -6,7 +6,7 @@
   <title>Reservar una cita | Alexander Segui Fisioterapia</title>
   <meta name="description" content="Reserva una sesión de fisioterapia a domicilio con Alexander Segui.">
   <meta name="theme-color" content="#00263a">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="/assets/logo/logo-simbolo.png.PNG">
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/booking.css">
@@ -23,7 +23,6 @@
   </header>
 
   <main class="wrap booking" id="contenido">
-    <p class="preview-note"><strong>Vista previa.</strong> Los horarios son de ejemplo y las solicitudes todavía no se envían.</p>
     <h1>Reservar una cita</h1>
 
     <div class="booking-grid">
@@ -31,22 +30,6 @@
         <p class="progress" id="progress" aria-live="polite"></p>
 
         <section class="step" data-step="1">
-          <h2 tabindex="-1">¿Dónde será la visita?</h2>
-          <div class="field-row field-row-postal">
-            <div class="field">
-              <label for="postal">Código postal</label>
-              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
-            </div>
-            <div class="field">
-              <label for="locality">Localidad</label>
-              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
-              <datalist id="town-list"></datalist>
-            </div>
-          </div>
-          <p class="area-status" id="area-status" role="status"></p>
-        </section>
-
-        <section class="step" data-step="2" hidden>
           <h2 tabindex="-1">Elige la sesión, el día y la hora</h2>
           <fieldset class="durations">
             <legend>Duración</legend>
@@ -69,6 +52,22 @@
             <div id="slots" class="slots" aria-live="polite"></div>
           </div>
           <p class="field-error" id="when-error" role="alert"></p>
+        </section>
+
+        <section class="step" data-step="2" hidden>
+          <h2 tabindex="-1">¿Dónde será la visita?</h2>
+          <div class="field-row field-row-postal">
+            <div class="field">
+              <label for="postal">Código postal</label>
+              <input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" aria-describedby="area-status">
+            </div>
+            <div class="field">
+              <label for="locality">Localidad</label>
+              <input id="locality" name="locality" list="town-list" autocomplete="address-level2" aria-describedby="area-status">
+              <datalist id="town-list"></datalist>
+            </div>
+          </div>
+          <p class="area-status" id="area-status" role="status"></p>
         </section>
 
         <section class="step" data-step="3" hidden>
@@ -102,6 +101,19 @@
             <p class="field-hint" id="address-hint"></p>
             <p class="field-error" id="address-error"></p>
           </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="email">Correo electrónico</label>
+              <input id="email" type="email" autocomplete="email" inputmode="email" aria-describedby="email-error">
+              <p class="field-error" id="email-error"></p>
+            </div>
+            <div class="field">
+              <label for="birth-date">Fecha de nacimiento</label>
+              <input id="birth-date" type="text" inputmode="numeric" autocomplete="bday" placeholder="DD/MM/AAAA" maxlength="10" aria-describedby="birth-date-hint birth-date-error">
+              <p class="field-hint" id="birth-date-hint">Puedes escribirla directamente, por ejemplo 10/09/1992.</p>
+              <p class="field-error" id="birth-date-error"></p>
+            </div>
+          </div>
         </section>
 
         <section class="step" data-step="4" hidden>
@@ -113,11 +125,8 @@
               <span>Acepto que Alexander Segui Fisioterapia use estos datos para gestionar mi cita.</span>
             </label>
             <p class="field-error" id="privacy-error"></p>
-            <label class="check">
-              <input type="checkbox" id="whatsapp">
-              <span>Quiero recibir avisos sobre mis citas por WhatsApp. <em>Opcional</em></span>
-            </label>
-          </div>
+            <p class="field-error" id="submit-error" role="alert"></p>
+</div>
         </section>
 
         <div class="step-actions">
@@ -127,8 +136,9 @@
       </form>
 
       <section class="done" id="done" hidden>
-        <h2 tabindex="-1">Has completado el recorrido de la reserva</h2>
-        <p>Esto es una vista previa: la solicitud no se ha enviado ni guardado, y el hueco sigue libre. Así quedaría la cita:</p>
+        <h2 tabindex="-1">Solicitud enviada</h2>
+        <p id="done-message">Tu solicitud se ha guardado correctamente.</p>
+        <p id="done-reference"></p>
         <dl class="review" id="done-review"></dl>
         <p><a class="button" href="/">Volver al inicio</a></p>
       </section>

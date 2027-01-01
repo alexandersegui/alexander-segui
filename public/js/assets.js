@@ -1,16 +1,14 @@
 // ---------------------------------------------------------------------------
-// BRAND ASSETS. The only place that names image files.
-// 1. Put the original file in public/assets/<folder>/
-// 2. Set `src` below, e.g. src: '/assets/logo/logo.svg'
-// While `src` is null the page keeps its neutral placeholder.
+// BRAND ASSETS. Official files supplied by Alexander Segui Fisioterapia.
 // ---------------------------------------------------------------------------
 import { $$ } from './dom.js';
 
 export const assets = {
-  // Shown on white (header)
-  logo: { src: null, alt: 'Alexander Segui Fisioterapia' },
-  // Shown on navy (footer and owner's panel)
+  // Official compact horizontal logo for light backgrounds.
+  logo: { src: '/assets/logo/logo-horizontal.png.PNG', alt: 'Alexander Segui Fisioterapia' },
+  // Keep text treatment on dark backgrounds until a transparent light logo exists.
   logoLight: { src: null, alt: 'Alexander Segui Fisioterapia' },
+  // Reserved photography slots.
   portrait: { src: null, alt: 'Alexander Segui, fisioterapeuta' },
   homeVisit: { src: null, alt: 'Sesión de fisioterapia a domicilio' },
 };

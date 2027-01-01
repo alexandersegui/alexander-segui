@@ -132,3 +132,114 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
   .request-actions { grid-column: 1 / -1; }
 }
 #vista:focus { outline: none; }
+
+
+/* Authentication screen */
+.admin [hidden] { display: none !important; }
+.admin-login { grid-column: 1 / -1; min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; background: var(--tint); }
+.admin-login-card { width: min(100%, 28rem); padding: clamp(1.5rem, 5vw, 2.5rem); background: var(--white); border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.5); box-shadow: 0 1.5rem 4rem rgb(0 38 58 / .09); }
+.admin-login-brand { color: var(--navy); font-weight: 650; }
+.admin-login-card h1 { margin-top: 1.5rem; font-size: 1.9rem; }
+.admin-login-card > p:not(.admin-login-brand) { margin-top: .6rem; color: var(--slate-text); }
+.admin-login-card form { display: grid; gap: .55rem; margin-top: 1.5rem; }
+.admin-login-card label { margin-top: .5rem; font-weight: 600; }
+.admin-login-card input { width: 100%; min-height: 3rem; padding: .7rem .85rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); }
+.admin-login-card input:focus-visible { outline: 3px solid var(--slate-light); outline-offset: 2px; }
+#admin-login-error { min-height: 1.3rem; color: var(--danger); font-size: .9rem; }
+.admin-login-card button { justify-self: start; min-width: 8rem; }
+
+
+/* Availability settings */
+.availability-settings { max-width: 58rem; }
+.availability-settings > p { margin-block: .6rem 1rem; color: var(--slate-text); }
+.availability-settings hr { margin-block: 2rem; border: 0; border-top: 1px solid var(--line); }
+.availability-settings form { display: grid; gap: .85rem; max-width: 42rem; margin-block: 1rem; }
+.availability-settings form > label, .availability-day { display: grid; gap: .35rem; font-weight: 550; }
+.availability-settings input:not([type=checkbox]), .availability-settings select {
+  width: 100%; min-height: 2.8rem; padding: .55rem .7rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit;
+}
+.availability-settings input[type=checkbox] { width: 1.1rem; height: 1.1rem; vertical-align: middle; }
+.availability-day { display: grid; grid-template-columns: 7rem minmax(0,1fr); align-items: center; gap: 1rem; }
+.availability-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; }
+.availability-options label { display: grid; gap: .35rem; font-size: .9rem; }
+.availability-entry { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--line); }
+.availability-entry span { overflow-wrap: anywhere; }
+#availability-message { min-height: 1.5rem; margin-top: 1rem; color: var(--navy); font-weight: 600; }
+@media (max-width: 56rem) {
+  .availability-options { grid-template-columns: 1fr; }
+  .availability-day { grid-template-columns: 1fr; gap: .25rem; }
+  .availability-entry { align-items: flex-start; flex-direction: column; }
+}
+
+
+.calendar-quick-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+.calendar-edit-form { display: grid; gap: .9rem; margin-top: 1rem; }
+.calendar-edit-form > label { display: grid; gap: .35rem; font-weight: 550; }
+.calendar-edit-form input:not([type=checkbox]) {
+  width: 100%; min-height: 2.8rem; padding: .55rem .7rem;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--white); color: var(--navy); font: inherit;
+}
+.calendar-edit-form .inline-check { display: flex; align-items: center; gap: .55rem; }
+.calendar-edit-form input[type=checkbox] { width: 1.1rem; height: 1.1rem; }
+
+
+/* Customer database */
+.customer-list { display: grid; gap: .75rem; margin-top: 1rem; }
+#customer-search { width: 100%; max-width: 38rem; min-height: 2.8rem; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit; }
+.customer-count { margin: .75rem 0; color: var(--slate-text); font-size: .9rem; }
+.customer-card { padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.customer-main { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.customer-main h3 { margin: 0 0 .25rem; }
+.customer-main p { margin: .2rem 0; color: var(--slate-text); }
+.customer-visits { flex: 0 0 auto; padding: .25rem .55rem; border-radius: 999px; background: var(--surface); font-size: .85rem; }
+.customer-actions { display: flex; justify-content: flex-end; margin-top: .75rem; }
+.customer-history { display: grid; gap: .5rem; }
+@media (max-width: 40rem) { .customer-main { flex-direction: column; } }
+
+.admin-reset-link { justify-self: start; border: 0; padding: .35rem 0; background: transparent; color: var(--slate-text); text-decoration: underline; text-underline-offset: .2em; }
+.admin-reset-link:disabled { opacity: .6; }
+
+/* Mobile calendar: fit the full month and use a compact view selector. */
+.calendar-mode-control { display: contents; }
+.calendar-mode-select { display: none; }
+@media (max-width: 56rem) {
+  .cal-head { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .55rem; align-items: center; }
+  .cal-head > .button { display: none; }
+  .cal-head h2 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font-size: 1.1rem; }
+  .cal-nav { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .cal-nav button { min-width: 0; padding-inline: .35rem; font-size: .88rem; }
+  .calendar-mode-control { display: contents; }
+  .calendar-mode-control > .tabs { display: none; }
+  .calendar-mode-select {
+    display: block; grid-column: 2; grid-row: 1;
+    width: auto; min-width: 6.5rem; max-width: 8rem; min-height: 2.5rem;
+    padding: .35rem 1.8rem .35rem .6rem; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--white); color: var(--navy);
+    font: inherit; font-size: .9rem;
+  }
+  .cal-scroll { overflow-x: hidden; }
+  .month { width: 100%; grid-template-columns: repeat(7,minmax(0,1fr)); }
+  .month > span { min-width: 0; padding: .4rem 0; font-size: .75rem; }
+  .month-cell {
+    min-width: 0; min-height: clamp(3.8rem, 14vw, 5rem);
+    gap: .15rem; padding: .25rem .12rem; overflow: hidden;
+    font-size: .7rem; line-height: 1.15;
+  }
+  .month-cell b { font-size: .85rem; }
+  .month-cell small { max-width: 100%; font-size: .58rem; overflow-wrap: anywhere; }
+  .month-cell .status { max-width: 100%; padding: .08rem .18rem; font-size: .58rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* Mobile admin navigation: replace horizontal tabs with a single dropdown. */
+.mobile-admin-nav, .mobile-admin-nav-label { display: none; }
+@media (max-width: 56rem) {
+  .side nav { display: none; }
+  .mobile-admin-nav-label { display: block; margin: .15rem 0 -.45rem; color: #d3dfe6; font-size: .82rem; }
+  .mobile-admin-nav {
+    display: block; width: 100%; min-height: 2.85rem; padding: .55rem .8rem;
+    border: 1px solid rgb(255 255 255 / .25); border-radius: var(--radius);
+    background: var(--white); color: var(--navy); font: inherit; font-weight: 600;
+  }
+}

@@ -6,26 +6,73 @@
   <title>Panel de administración | Alexander Segui Fisioterapia</title>
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#00263a">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" href="/assets/logo/logo-simbolo.png.PNG">
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/admin.css">
+  <script>
+    window.addEventListener('error', function (event) {
+      var target = document.getElementById('admin-login-error');
+      if (target) target.textContent = 'Error al cargar el panel: ' + (event.message || 'No se pudo cargar un archivo JavaScript.');
+    });
+    window.addEventListener('unhandledrejection', function (event) {
+      var target = document.getElementById('admin-login-error');
+      if (target) target.textContent = 'Error de conexión o JavaScript: ' + (event.reason && event.reason.message ? event.reason.message : String(event.reason || 'Error desconocido'));
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+      var form = document.getElementById('admin-login-form');
+      if (form) form.addEventListener('submit', function (event) {
+        if (!window.__adminLoginHandlerReady) {
+          event.preventDefault();
+          var target = document.getElementById('admin-login-error');
+          if (target) target.textContent = 'El panel no ha terminado de cargar. Recarga la página o inténtalo en unos segundos.';
+        }
+      }, true);
+    });
+  </script>
   <script type="module" src="/js/admin.js"></script>
 </head>
 <body class="admin">
   <a class="skip" href="#vista">Ir al contenido</a>
-  <aside class="side">
+  <main id="admin-login" class="admin-login">
+    <section class="admin-login-card">
+      <p class="admin-login-brand">Alexander Segui Fisioterapia</p>
+      <h1>Acceso de administración</h1>
+      <p>Introduce las credenciales de administrador para gestionar citas y clientes.</p>
+      <form id="admin-login-form">
+        <label for="admin-email">Usuario / correo electrónico</label>
+        <input id="admin-email" name="email" type="email" value="fisioterapia@alexandersegui.es" autocomplete="username" required>
+        <label for="admin-password">Contraseña</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" placeholder="Contraseña" required>
+        <p id="admin-login-error" role="alert"></p>
+        <button class="button" type="submit">Entrar</button>
+        <button class="admin-reset-link" id="admin-reset-request" type="button">He olvidado mi contraseña</button>
+      </form>
+    </section>
+  </main>
+  <aside class="side" hidden>
     <p class="side-brand" data-asset="logoLight">Alexander Segui Fisioterapia</p>
     <nav id="admin-nav" aria-label="Administración">
       <a href="#resumen">Resumen</a>
       <a href="#calendario">Calendario</a>
       <a href="#solicitudes">Solicitudes de cita <span class="badge" id="pending-badge"></span></a>
       <a href="#confirmadas">Citas confirmadas</a>
+      <a href="#clientes">Clientes</a>
+      <a href="#configuracion">Disponibilidad</a>
     </nav>
+    <label class="mobile-admin-nav-label" for="mobile-admin-nav">Sección</label>
+    <select id="mobile-admin-nav" class="mobile-admin-nav" aria-label="Sección de administración">
+      <option value="resumen">Resumen</option>
+      <option value="calendario">Calendario</option>
+      <option value="solicitudes">Solicitudes de cita</option>
+      <option value="confirmadas">Citas confirmadas</option>
+      <option value="clientes">Clientes</option>
+      <option value="configuracion">Disponibilidad</option>
+    </select>
     <a class="side-exit" href="/">Volver a la página principal</a>
   </aside>
-  <main class="panel">
-    <p class="preview-note"><strong>Vista previa con clientes ficticios.</strong> Los cambios se pierden al recargar la página.</p>
+  <main class="panel" hidden>
+    <p class="preview-note"><strong>Panel privado.</strong> Los datos se cargan desde la base de datos.</p>
     <div id="vista" tabindex="-1"></div>
   </main>
   <dialog id="detail" aria-labelledby="detail-title"></dialog>

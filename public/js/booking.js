@@ -1,5 +1,5 @@
-import { appointments, towns, serviceAreas, settings } from './fixtures.js';
-import { quote, money, checkArea, freeSlots } from './booking-rules.js';
+import { towns, serviceAreas, settings } from './fixtures.js';
+import { quote, money, checkArea } from './booking-rules.js';
 import { today, addDays, addMonths, startOfMonth, daysInMonth, weekday, hhmm, longDate, monthName, dayNumber, capitalise } from './dates.js';
 import { countries, toInternational } from './countries.js';
 import { h, $, $$ } from './dom.js';
@@ -7,12 +7,56 @@ import { applyAssets } from './assets.js';
 
 applyAssets();
 
-const STEPS = ['Zona', 'Día y hora', 'Tus datos', 'Revisión'];
-const lastDay = addDays(today(), settings.horizonDays);
+const STEPS = ['Día y hora', 'Zona', 'Tus datos', 'Revisión'];
+let availability = null;
+let availabilityError = false;
+let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 30 };
+let booked = [], blocks = [], overrides = [];
+const lastDay = addDays(today(), 60);
 const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
-
+const bookingParams = new URLSearchParams(window.location.search);
+const presetPostal = (bookingParams.get('postal') || '').replace(/\\D/g, '').slice(0, 5);
+const presetLocality = bookingParams.get('locality') || '';
+const presetDuration = Number(bookingParams.get('duration'));
+if ([30, 60].includes(presetDuration)) state.duration = presetDuration;
 const value = (id) => $(`#${id}`).value.trim();
-const slotsFor = (date) => freeSlots(date, state.duration, appointments);
+const localParts = value => {
+  const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
+  const get = type => parts.find(p=>p.type===type)?.value;
+  return {date:`${get('year')}-${get('month')}-${get('day')}`,minutes:Number(get('hour'))*60+Number(get('minute'))};
+};
+function intervalsFor(date) {
+  const override=overrides.find(x=>x.service_date===date);
+  if(override) return override.is_closed?[]:(override.intervals||[]).map(x=>x.map(Number));
+  const wd=weekday(date)%7;
+  return (availability?.settings?.weekly_schedule?.[String(wd)]||[]).map(x=>x.map(Number));
+}
+function slotsFor(date) {
+  if(!availability||date<today()||date>addDays(today(),dynamicSettings.horizonDays)) return [];
+  const nowParts=localParts(new Date().toISOString());
+  const earliest=date===nowParts.date?nowParts.minutes+dynamicSettings.minNotice:0;
+  const existing=booked.filter(x=>x.date===date);
+  const blocked=blocks.filter(x=>x.date===date);
+  const result=[];
+  for(const [open,close] of intervalsFor(date)) for(let start=open;start+state.duration<=close;start+=dynamicSettings.slotStep) {
+    const end=start+state.duration;
+    const clash=existing.some(a=>start<a.end+dynamicSettings.buffer&&end>a.start-dynamicSettings.buffer)||blocked.some(b=>start<b.end&&end>b.start);
+    if(!clash&&start>=earliest) result.push(start);
+  }
+  return result;
+}
+async function loadAvailability() {
+  try {
+    const response=await fetch('/.netlify/functions/availability',{headers:{accept:'application/json'}});
+    if(!response.ok) throw new Error('availability');
+    availability=await response.json();
+    const s=availability.settings||{};
+    dynamicSettings={horizonDays:Math.min(60,Number(s.booking_horizon_days)||60),minNotice:Number(s.min_notice_minutes??120),slotStep:Number(s.slot_step_minutes??30),buffer:Number(s.buffer_minutes??30)};
+    overrides=availability.overrides||[];
+    booked=(availability.appointments||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
+    blocks=(availability.blocks||[]).map(a=>{const start=localParts(a.starts_at),end=localParts(a.ends_at);return {date:start.date,start:start.minutes,end:end.minutes};});
+  } catch { availabilityError=true; }
+}
 
 function firstFreeDay() {
   for (let d = today(); d <= lastDay; d = addDays(d, 1)) if (slotsFor(d).length) return d;
@@ -44,9 +88,31 @@ function showArea(result, force) {
 
 function onAreaInput(e) {
   if (e.target === postal) {
-    postal.value = postal.value.replace(/\D/g, '');
+    postal.value = postal.value.replace(/\D/g, '').slice(0, 5);
     fillTownList();
+    const area = serviceAreas.find((a) => a.postalCode === postal.value);
+    // A postcode with one covered town identifies the locality unambiguously.
+    if (postal.value.length === 5 && area?.towns.length === 1) {
+      locality.value = area.towns[0].name;
+    } else if (postal.value.length === 5 && area && locality.value) {
+      const current = towns.find((t) => t.postalCode === postal.value &&
+        (t.name.toLowerCase() === locality.value.trim().toLowerCase() ||
+         (t.aliases || []).some((alias) => alias.toLowerCase() === locality.value.trim().toLowerCase())));
+      if (!current) locality.value = '';
+    }
+  } else {
+    const typed = locality.value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const match = towns.find((t) => {
+      const name = t.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const aliases = (t.aliases || []).map((a) => a.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
+      return typed && (name === typed || aliases.includes(typed));
+    });
+    if (match) {
+      postal.value = match.postalCode;
+      fillTownList();
+    }
   }
+
   const result = checkArea(postal.value, locality.value);
   // While the town is still being typed, a mismatch would be premature.
   if (result.status === 'mismatch' && e.type === 'input' && e.target === locality) {
@@ -67,7 +133,7 @@ function renderDurations() {
       h('label', { class: 'duration' },
         h('input', { type: 'radio', name: 'duration', value: m, checked: state.duration === m, onchange: () => setDuration(m) }),
         `${m} minutos`,
-        h('strong', null, money(quote(state.town, m).total)))),
+        h('strong', null, state.town ? money(quote(state.town, m).total) : 'Precio según localidad'))),
   );
 }
 
@@ -163,6 +229,37 @@ function setError(id, message) {
   return message ? input : null;
 }
 
+function birthDateISO() {
+  const raw = value('birth-date').trim();
+  const compact = raw.replace(/\D/g, '');
+  let day, month, year;
+  const separated = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+  if (separated) {
+    [, day, month, year] = separated;
+  } else if (compact.length === 8) {
+    day = compact.slice(0, 2);
+    month = compact.slice(2, 4);
+    year = compact.slice(4, 8);
+  } else {
+    return '';
+  }
+  day = day.padStart(2, '0');
+  month = month.padStart(2, '0');
+  const iso = year + '-' + month + '-' + day;
+  const parsed = new Date(iso + 'T12:00:00');
+  return parsed.getFullYear() === Number(year) && parsed.getMonth() + 1 === Number(month) &&
+    parsed.getDate() === Number(day) && iso <= today() ? iso : '';
+}
+
+$('#birth-date').addEventListener('input', (event) => {
+  const input = event.currentTarget;
+  const digits = input.value.replace(/\D/g, '').slice(0, 8);
+  let formatted = digits;
+  if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+  else if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+  input.value = formatted;
+});
+
 function checkDetails() {
   const phone = toInternational($('#prefix').value, value('phone'));
   const bad = [
@@ -170,6 +267,8 @@ function checkDetails() {
     setError('surname', value('surname') ? '' : 'Escribe tus apellidos.'),
     setError('phone', phone ? '' : 'Revisa el número: no es válido para el prefijo elegido.'),
     setError('address', value('address').length > 5 ? '' : 'Escribe la calle, el número y, si hace falta, el piso.'),
+    setError('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('email')) ? '' : 'Escribe un correo electrónico válido.'),
+    setError('birth-date', birthDateISO() ? '' : 'Escribe una fecha válida en formato DD/MM/AAAA.'),
   ].filter(Boolean);
   if (bad.length) bad[0].focus();
   return bad.length === 0;
@@ -183,6 +282,8 @@ function reviewRows() {
     ['Hora', `${hhmm(state.time)} a ${hhmm(state.time + state.duration)}`],
     ['Nombre', `${value('first-name')} ${value('surname')}`],
     ['Teléfono', toInternational($('#prefix').value, value('phone'))],
+    ['Correo electrónico', value('email')],
+    ['Fecha de nacimiento', birthDateISO() ? new Date(birthDateISO()+'T12:00:00').toLocaleDateString('es-ES') : value('birth-date')],
     ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
     ['Precio total', money(q.total)],
   ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
@@ -196,11 +297,11 @@ function renderSummary() {
     ...[
       h('h2', null, 'Tu cita'),
       h('dl', null,
-        line('Localidad', town && town.name),
-        line('Duración', state.step > 1 && `${duration} minutos`),
-        line('Día', state.step > 1 && date && capitalise(longDate(date))),
+        line('Localidad', state.step > 1 && town && town.name),
+        line('Duración', state.step >= 1 && `${duration} minutos`),
+        line('Día', state.step >= 1 && date && capitalise(longDate(date))),
         line('Hora', time != null && hhmm(time))),
-      q && state.step > 1 && h('dl', { class: 'breakdown' },
+      q && state.step > 2 && h('dl', { class: 'breakdown' },
         line('Sesión de fisioterapia', money(q.base)),
         line('Desplazamiento', money(q.surcharge)),
         line('Precio total', money(q.total), 'total')),
@@ -216,12 +317,13 @@ function goTo(step, focus = true) {
   $('#back').hidden = step === 1;
   $('#next').textContent = step === STEPS.length ? 'Enviar solicitud' : 'Continuar';
 
-  if (step === 2) {
-    if (!state.date) pickDate(firstFreeDay());
+  if (step === 1) {
+    if (!availability && !availabilityError) loadAvailability().then(() => { if (!availabilityError) { if (!state.date) pickDate(firstFreeDay()); renderDurations(); renderWhen(); } });
+    if (!state.date && availability) pickDate(firstFreeDay());
     renderDurations();
     renderWhen();
   }
-  if (step === 3) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
+  if (step === 2 && state.town) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
   if (step === 4) $('#review').replaceChildren(...reviewRows());
   renderSummary();
   if (focus) {
@@ -232,13 +334,13 @@ function goTo(step, focus = true) {
 }
 
 const canLeave = {
-  1() {
+  2() {
     const result = checkArea(postal.value, locality.value);
     showArea(result, true);
     if (result.status !== 'ok') (result.field === 'postal' ? postal : locality).focus();
     return result.status === 'ok';
   },
-  2() {
+  1() {
     const ok = state.date && state.time != null;
     $('#when-error').textContent = ok ? '' : 'Elige una hora para continuar.';
     return ok;
@@ -251,35 +353,78 @@ const canLeave = {
   },
 };
 
-$('#booking').addEventListener('submit', (e) => {
+$('#booking').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!canLeave[state.step]()) return;
+  if (state.step === 1 && !availability) {
+    $('#area-status').textContent = 'Consultando disponibilidad…';
+    await loadAvailability();
+    if (availabilityError) { $('#area-status').textContent = 'No se ha podido consultar el calendario. Inténtalo más tarde.'; return; }
+    $('#area-status').textContent = 'Disponibilidad actualizada.';
+  }
   if (state.step < STEPS.length) {
     goTo(state.step + 1);
     return;
   }
-  // The slot may have gone while the form was being filled in.
-  if (!slotsFor(state.date).includes(state.time)) {
-    state.time = null;
-    goTo(2);
-    $('#when-error').textContent = 'Esa hora acaba de dejar de estar disponible. Elige otra, por favor.';
-    return;
+  const submitButton = $('#next');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Enviando solicitud…';
+  $('#when-error').textContent = '';
+  try {
+    const response = await fetch('/.netlify/functions/book-appointment', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        first_name: value('first-name'),
+        surname: value('surname'),
+        phone: toInternational($('#prefix').value, value('phone')),
+        address: value('address'),
+        locality: state.town.name,
+        postal_code: state.town.postalCode,
+        email: value('email').toLowerCase(),
+        birth_date: birthDateISO(),
+        date: state.date,
+        time: hhmm(state.time),
+        duration_minutes: state.duration,
+        privacy_accepted: $('#privacy').checked
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+      $('#submit-error').textContent = result.error || 'No se ha podido enviar la solicitud. Inténtalo de nuevo.';
+      return;
+    }
+    $('#done-review').replaceChildren(...reviewRows());
+    $('#done-reference').textContent = 'Referencia de solicitud: ' + result.reference;
+    $('#done-message').textContent = 'Tu solicitud se ha guardado correctamente y queda pendiente de confirmación por parte de la clínica.';
+    $('#booking').hidden = true;
+    $('#summary').hidden = true;
+    $('#done').hidden = false;
+    $('#done h2').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  } catch {
+    $('#submit-error').textContent = 'No se ha podido conectar con el servicio de reservas. Comprueba tu conexión e inténtalo de nuevo.';
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = 'Enviar solicitud';
   }
-  $('#done-review').replaceChildren(...reviewRows());
-  $('#booking').hidden = true;
-  $('#summary').hidden = true;
-  $('#done').hidden = false;
-  $('#done h2').focus({ preventScroll: true });
-  window.scrollTo({ top: 0 });
 });
 $('#back').addEventListener('click', () => goTo(state.step - 1));
 
 // --- Start ------------------------------------------------------------------
-const requested = towns.find((t) => t.id === new URLSearchParams(location.search).get('localidad'));
-if (requested) {
-  postal.value = requested.postalCode;
-  locality.value = requested.name;
+if (presetPostal) postal.value = presetPostal;
+if (presetLocality) locality.value = presetLocality;
+if (!presetLocality && presetPostal) {
+  const presetArea = serviceAreas.find((area) => area.postalCode === presetPostal);
+  if (presetArea?.towns.length === 1) locality.value = presetArea.towns[0].name;
 }
 fillTownList();
-goTo(1, false);
-showArea(checkArea(postal.value, locality.value), false);
+if (presetPostal || presetLocality) showArea(checkArea(postal.value, locality.value), true);
+(async () => {
+  await loadAvailability();
+  if (!availabilityError) pickDate(firstFreeDay());
+  goTo(1, false);
+  if (availabilityError) { $('#when-error').textContent = 'No se ha podido cargar la disponibilidad. Inténtalo más tarde.'; $('#next').disabled = true; }
+  else if (!state.date) { $('#when-error').textContent = 'No hay horarios disponibles en este momento.'; $('#next').disabled = true; }
+  renderWhen();
+})();
