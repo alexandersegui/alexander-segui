@@ -115,3 +115,19 @@
   .map { margin: 0; height: auto; }
   .map .real-map { height: clamp(24rem, 75vw, 32rem); min-height: 24rem; }
 }
+
+
+/* Service-area and session price finder */
+.finder { margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); }
+.finder h3 { font-size: 1.35rem; }
+.finder-intro { margin-top: .5rem; color: var(--slate-text); }
+.finder-fields { display: grid; gap: .55rem; margin-top: 1.25rem; }
+.finder-fields label { margin-top: .45rem; font-weight: 600; }
+.finder-fields select { width: 100%; min-height: 3rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--navy); font: inherit; }
+.finder-fields select:focus-visible { outline: 3px solid var(--slate-light); outline-offset: 2px; }
+.finder-result { min-height: 5rem; margin-top: 1rem; padding: 1rem; display: grid; align-content: center; gap: .25rem; background: var(--tint); border-radius: var(--radius); }
+.finder-result strong { font-size: 2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.finder-result small { color: var(--slate-text); }
+@media (min-width: 56.001rem) {
+  .visit > div:last-child { min-width: 0; }
+}
