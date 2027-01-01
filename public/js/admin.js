@@ -81,7 +81,7 @@ async function loadAppointments() {
     const date = `${get('year')}-${get('month')}-${get('day')}`;
     const minutes = Number(get('hour'))*60+Number(get('minute'));
     const matchedTown = town ? { ...town, surcharge: row.travel_fee_cents/100 } : { name: customer.locality, postalCode: customer.postal_code, surcharge: row.travel_fee_cents/100 };
-    return { id:row.id, date, start:minutes, duration:row.duration_minutes, base:row.base_price_cents/100, surcharge:row.travel_fee_cents/100, total:row.total_price_cents/100, status:row.status, note:row.customer_note||'', client:{id:customer.id,firstName:customer.first_name,surname:customer.surname,town:matchedTown,address:customer.address,phone:customer.phone} };
+    return { id:row.id, date, start:minutes, duration:row.duration_minutes, base:row.base_price_cents/100, surcharge:row.travel_fee_cents/100, total:row.total_price_cents/100, status:row.status, attended:row.attended ?? null, note:row.customer_note||'', client:{id:customer.id,firstName:customer.first_name,surname:customer.surname,town:matchedTown,address:customer.address,phone:customer.phone} };
   });
 }
 
@@ -226,34 +226,35 @@ function viewBilling() {
   const now = today();
   const month = now.slice(0, 7);
   const confirmed = appointments.filter(a => a.status === 'confirmed');
+  const attended = confirmed.filter(a => a.attended === true);
   const pending = appointments.filter(a => a.status === 'pending');
   const inMonth = list => list.filter(a => a.date.slice(0, 7) === month);
   const sum = list => list.reduce((total, a) => total + Number(a.total || 0), 0);
-  const confirmedMonth = inMonth(confirmed);
+  const attendedMonth = inMonth(attended);
   const pendingMonth = inMonth(pending);
-  const totalConfirmed = sum(confirmed);
-  const monthConfirmed = sum(confirmedMonth);
+  const totalConfirmed = sum(attended);
+  const monthConfirmed = sum(attendedMonth);
   const pendingTotal = sum(pending);
   const monthPending = sum(pendingMonth);
-  const rows = [...confirmedMonth].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
+  const rows = [...attendedMonth].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
   return [
     heading('Facturación'),
     h('p',{class:'empty'},'Resumen de importes de las citas. Las cantidades confirmadas son importes de citas confirmadas, no cobros verificados.'),
     h('dl',{class:'figures'},
       ...[
-        ['Importe confirmado este mes',money(monthConfirmed)],
-        ['Importe confirmado acumulado',money(totalConfirmed)],
+        ['Facturado este mes (asistencias)',money(monthConfirmed)],
+        ['Facturado acumulado (asistencias)',money(totalConfirmed)],
         ['Pendiente de confirmar este mes',money(monthPending)],
         ['Pendiente de confirmar total',money(pendingTotal)]
       ].map(([label,amount])=>h('div',null,h('dt',null,label),h('dd',null,amount)))),
     h('section',{class:'billing-detail'},
-      h('h2',null,'Citas confirmadas este mes'),
+      h('h2',null,'Citas realizadas este mes'),
       rows.length ? h('div',{class:'requests'},rows.map(a=>h('article',{class:'request'},
         h('div',{class:'request-when'},h('strong',null,capitalise(shortDate(a.date))),h('span',null,hhmm(a.start))),
         h('div',{class:'request-who'},h('strong',null,fullName(a)),h('p',null,a.client.town.name)),
         h('div',{class:'request-price'},h('strong',null,money(a.total))),
         h('div',{class:'request-actions'},button('Ver detalle',()=>openDetail(a),'button-quiet')))))
-      : h('p',{class:'empty'},'Todavía no hay citas confirmadas este mes.'))
+      : h('p',{class:'empty'},'Todavía no hay citas marcadas como realizadas este mes.'))
   ];
 }
 
@@ -759,6 +760,13 @@ function openManualBookingLegacy() {
       h('label', { class:'inline-check' }, recurring, ' Repetir cada semana'), untilField, note,
       h('div', { class:'detail-actions' }, save, button('Cancelar', () => dialog.close(), 'button-quiet'))));
 }
+async function setAttendance(a, attended) {
+  const { error } = await supabase.from('appointments').update({ attended, updated_at: new Date().toISOString() }).eq('id', a.id);
+  if (error) { toast('No se pudo guardar la asistencia. Comprueba la migración de asistencia.'); return; }
+  a.attended = attended;
+  finish(attended ? 'Asistencia registrada: el cliente ha asistido.' : 'Registrado: el cliente no ha asistido.');
+}
+
 function openDetail(a) {
   const { client } = a;
   const rows = [
@@ -776,6 +784,10 @@ function openDetail(a) {
   showDialog(fullName(a), statusTag(a),
     h('dl', { class: 'detail-list' }, rows.map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)))),
     h('div', { class: 'detail-actions' },
+      a.status === 'confirmed' && h('div',{class:'attendance-actions'},
+        h('p',null,'Asistencia del cliente: ',a.attended === true ? 'Asistió' : a.attended === false ? 'No asistió' : 'Pendiente de registrar'),
+        button('Marcar como asistió',()=>setAttendance(a,true),a.attended===true?'button':'button-quiet'),
+        button('Marcar como no asistió',()=>setAttendance(a,false),a.attended===false?'button':'button-quiet')),
       a.status === 'confirmed' && button('Enviar confirmación por WhatsApp Business', () => sendConfirmation(a), 'button-quiet'),
       editable && a.status === 'pending' && button('Confirmar cita', () => setStatus(a, 'confirmed')),
       editable && button('Modificar cita', () => openEdit(a), 'button-quiet'),
