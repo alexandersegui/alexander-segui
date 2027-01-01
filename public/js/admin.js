@@ -499,7 +499,7 @@ function openManualBooking() {
       ]);
       if (settingsError || overridesError || blocksError) throw new Error('No se pudo comprobar el horario y los bloqueos.');
       const live = settingRows?.[0] || {};
-      const buffer = Number(live.buffer_minutes ?? 15);
+      const buffer = Number(live.buffer_minutes ?? 30);
       const formatter = new Intl.DateTimeFormat('en-CA', { timeZone:'Europe/Madrid', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
       const candidates = dates.map(d => {
         const startAt = new Date(d + 'T' + time.value + ':00');
@@ -708,7 +708,7 @@ function openManualBookingLegacy() {
       const end = startMinutes + minutes;
       const inHours = calendarIntervals(d).some(([a,b]) => startMinutes >= a && end <= b);
       const blocked = calendarBlocksOn(d).some(b => startMinutes < b.end && end > b.start);
-      const booked = appointments.some(a => a.date === d && holdsSlot(a) && startMinutes < endOf(a) + 15 && end > a.start - 15);
+      const booked = appointments.some(a => a.date === d && holdsSlot(a) && startMinutes < endOf(a) + 30 && end > a.start - 30);
       if (!inHours || blocked || booked) conflicts.push(d);
     }
     if (conflicts.length) { note.textContent = 'No se ha guardado. Horarios no disponibles: ' + conflicts.map(d => shortDate(d)).join(', '); return; }
@@ -871,7 +871,7 @@ function viewAvailability() {
       h('div', { class: 'availability-options' },
         h('label', null, 'Antelación mínima (minutos)', h('input', { name: 'notice', type: 'number', min: '0', max: '10080', value: '120' })),
         h('label', null, 'Separación entre inicios (minutos)', h('select', { name: 'step' }, [15,30,60].map(n=>h('option',{value:String(n),selected:n===30},String(n))))),
-        h('label', null, 'Margen entre citas (minutos)', h('input', { name: 'buffer', type: 'number', min: '0', max: '120', value: '15' }))),
+        h('label', null, 'Margen entre citas (minutos)', h('input', { name: 'buffer', type: 'number', min: '0', max: '120', value: '30' }))),
       h('button', { class: 'button', type: 'submit' }, 'Guardar horario habitual')),
     h('hr'),
     h('h2', null, 'Modificar un día concreto'),
@@ -917,7 +917,7 @@ function viewAvailability() {
     for(const day of ['1','2','3','4','5','6','0']) weekly.elements[day].value=intervalsText(schedule[day]);
     weekly.elements.notice.value=settingsRow.min_notice_minutes??120;
     weekly.elements.step.value=String(settingsRow.slot_step_minutes??30);
-    weekly.elements.buffer.value=settingsRow.buffer_minutes??15;
+    weekly.elements.buffer.value=settingsRow.buffer_minutes??30;
     $('#overrides-list').replaceChildren(h('h3',null,'Excepciones guardadas'),...(overrides||[]).map(row=>
       h('div',{class:'availability-entry'},h('span',null,row.service_date+' · '+(row.is_closed?'Cerrado':intervalsText(row.intervals))+(row.note?' · '+row.note:'')),
         h('button',{type:'button',class:'button button-quiet',onclick:async()=>{const {error}=await supabase.from('availability_overrides').delete().eq('id',row.id);message.textContent=error?'No se pudo eliminar.':'Excepción eliminada.';await load();}},'Eliminar'))));
