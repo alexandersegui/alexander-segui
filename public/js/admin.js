@@ -740,11 +740,11 @@ function openDetail(a) {
   const editable = holdsSlot(a) && !isPast(a.date, endOf(a));
   showDialog(fullName(a), statusTag(a),
     h('dl', { class: 'detail-list' }, rows.map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)))),
-    editable && h('div', { class: 'detail-actions' },
-      a.status === 'pending' && button('Confirmar cita', () => setStatus(a, 'confirmed')),
-      a.status === 'confirmed' && button('Enviar confirmación por WhatsApp', () => sendConfirmation(a), 'button-quiet'),
-      button('Modificar cita', () => openEdit(a), 'button-quiet'),
-      button(a.status === 'pending' ? 'Rechazar cita' : 'Cancelar cita', () => openRelease(a), 'button-quiet')));
+    h('div', { class: 'detail-actions' },
+      a.status === 'confirmed' && button('Enviar confirmación por WhatsApp Business', () => sendConfirmation(a), 'button-quiet'),
+      editable && a.status === 'pending' && button('Confirmar cita', () => setStatus(a, 'confirmed')),
+      editable && button('Modificar cita', () => openEdit(a), 'button-quiet'),
+      editable && button(a.status === 'pending' ? 'Rechazar cita' : 'Cancelar cita', () => openRelease(a), 'button-quiet')));
 }
 
 /** Reject a pending request or cancel a confirmed one: both free the slot. */
@@ -863,7 +863,7 @@ function whatsappPhone(rawPhone) {
 
 function whatsappUrl(a, digits) {
   const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\n\nFecha: ${capitalise(longDate(a.date))}\nHora: ${timeRange(a)}\nDuración: ${a.duration} minutos\nPrecio total: ${money(a.total)}\n\n¡Gracias!`;
-  return `https://api.whatsapp.com/send?phone=${digits}&text=${encodeURIComponent(message)}`;
+  return `whatsapp-business://send?phone=${digits}&text=${encodeURIComponent(message)}`;
 }
 
 /** Re-send the confirmation message for an appointment that is already confirmed. */
