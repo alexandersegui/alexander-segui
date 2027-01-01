@@ -44,7 +44,7 @@ function drawMap() {
   const minLon=Math.min(...towns.map(t=>t.lon))-.025, maxLon=Math.max(...towns.map(t=>t.lon))+.025;
   const minLat=Math.min(...towns.map(t=>t.lat))-.018, maxLat=Math.max(...towns.map(t=>t.lat))+.018;
   const project=t=>({x:65+((t.lon-minLon)/(maxLon-minLon))*480,y:95+((maxLat-t.lat)/(maxLat-minLat))*345});
-  const offsets={benimeli:[0,-22,'middle'],rafol:[-12,5,'end'],sanet:[12,23,'start'],tormos:[-12,7,'end'],sagra:[-12,5,'end'],denia:[0,28,'middle'],pego:[0,28,'middle'],beniarbeig:[0,-22,'middle'],ondara:[14,5,'start'],pedreguer:[14,5,'start'],benidoleig:[14,5,'start'],orba:[-12,5,'end'],alcalali:[-12,5,'end'],lliber:[14,5,'start']};
+  const offsets={benimeli:[0,-22,'middle'],rafol:[-12,5,'end'],sanet:[12,23,'start'],tormos:[-12,7,'end'],sagra:[-12,5,'end'],denia:[0,28,'middle'],pego:[0,28,'middle'],beniarbeig:[0,-22,'middle'],ondara:[22,16,'start'],pedreguer:[14,5,'start'],benidoleig:[14,5,'start'],orba:[-12,5,'end'],alcalali:[-12,5,'end'],lliber:[14,5,'start']};
   towns.forEach(t=>{
     const p=project(t), [dx,dy,anchor]=offsets[t.id]||[13,5,'start'];
     const g=add('g',{});
