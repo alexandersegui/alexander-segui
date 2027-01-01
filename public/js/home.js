@@ -34,8 +34,8 @@ function drawMap() {
   // A soft illustrated landscape: coastal plain, foothills and the sea.
   add('path', { d:'M0 0 H760 V520 H0Z', fill:'#00263a' });
   add('path', { d:'M0 70 C105 24 190 58 270 112 S430 138 520 100 S665 88 760 32', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.8 });
-  add('path', { d:'M0 125 C100 76 185 102 265 155 S430 185 520 145 S665 130 760 78', fill:'none', stroke:'#17465b', 'stroke-width':2', opacity:.65 });
-  add('path', { d:'M0 410 C110 360 205 388 290 430 S470 465 560 420 S680 395 760 440', fill:'none', stroke:'#17465b', 'stroke-width':2', opacity:.55 });
+  add('path', { d:'M0 125 C100 76 185 102 265 155 S430 185 520 145 S665 130 760 78', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.65 });
+  add('path', { d:'M0 410 C110 360 205 388 290 430 S470 465 560 420 S680 395 760 440', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.55 });
   // Low mountain silhouettes inland.
   add('path', { d:'M35 345 L95 275 L130 306 L190 220 L245 290 L292 250 L350 322 L410 282 L470 340 L520 300 L580 355 L650 320 L720 370 L760 350 L760 520 L35 520Z', fill:'#0a3449', opacity:.85 });
   add('path', { d:'M35 345 L95 275 L130 306 L190 220 L245 290 L292 250 L350 322 L410 282 L470 340 L520 300 L580 355 L650 320 L720 370', fill:'none', stroke:'#41677a', 'stroke-width':2, opacity:.75 });
