@@ -827,7 +827,7 @@ function finish(message) {
 }
 
 async function setStatus(a, status) {
-  // Open a temporary tab synchronously so mobile browsers allow the app handoff.
+  // Reserve the browser tab during the click so mobile Safari does not block the WhatsApp handoff.
   const whatsappTab = status === 'confirmed' ? window.open('about:blank', '_blank') : null;
   const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', a.id);
   if (error) {
@@ -842,40 +842,35 @@ async function setStatus(a, status) {
     cancelled: 'Cita cancelada. El hueco vuelve a estar libre.',
   }[status]);
   if (status === 'confirmed') {
-    const rawPhone = String(a.client.phone || '').trim();
-    let phone = rawPhone.replace(/[^\\d+]/g, '');
-    if (phone.startsWith('00')) phone = '+' + phone.slice(2);
-    if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
-    const digits = phone.replace(/\\D/g, '');
-    const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
-    const encoded = encodeURIComponent(message);
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const url = isAndroid
-      ? `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`
-      : `https://wa.me/${digits}?text=${encoded}`;
-    if (whatsappTab) whatsappTab.location.href = url;
-    else toast('Cita confirmada. No se pudo abrir WhatsApp; abre la ficha del cliente para contactar.');
+    const digits = whatsappPhone(a.client.phone);
+    if (!digits) {
+      if (whatsappTab) whatsappTab.close();
+      toast('Cita confirmada, pero el teléfono del cliente no es válido.');
+      return;
+    }
+    if (whatsappTab && !whatsappTab.closed) whatsappTab.location.replace(whatsappUrl(a, digits));
+    else toast('Cita confirmada. Pulsa «Enviar confirmación por WhatsApp» en el detalle para abrir el mensaje.');
   }
 }
 
+function whatsappPhone(rawPhone) {
+  let phone = String(rawPhone || '').trim().replace(/[^\d+]/g, '');
+  if (phone.startsWith('00')) phone = '+' + phone.slice(2);
+  if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
+  return phone.replace(/\D/g, '');
+}
+
+function whatsappUrl(a, digits) {
+  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\n\nFecha: ${capitalise(longDate(a.date))}\nHora: ${timeRange(a)}\nDuración: ${a.duration} minutos\nPrecio total: ${money(a.total)}\n\n¡Gracias!`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
 
 /** Re-send the confirmation message for an appointment that is already confirmed. */
 function sendConfirmation(a) {
-  const rawPhone = String(a.client.phone || '').trim();
-  let phone = rawPhone.replace(/[^\\d+]/g, '');
-  if (phone.startsWith('00')) phone = '+' + phone.slice(2);
-  if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
-  const digits = phone.replace(/\\D/g, '');
+  const digits = whatsappPhone(a.client.phone);
   if (!digits) { toast('El cliente no tiene un teléfono válido.'); return; }
-  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
-  const encoded = encodeURIComponent(message);
-  const isAndroid = /Android/i.test(navigator.userAgent);
-  const url = isAndroid
-    ? `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`
-    : `https://wa.me/${digits}?text=${encoded}`;
-  window.open(url, '_blank');
+  window.open(whatsappUrl(a, digits), '_blank', 'noopener,noreferrer');
 }
-
 
 function viewAvailability() {
   const root = h('section', { class: 'availability-settings' },
