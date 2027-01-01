@@ -131,3 +131,18 @@
 @media (min-width: 56.001rem) {
   .visit > div:last-child { min-width: 0; }
 }
+
+
+/* Keep long contact details fully visible on narrow screens. */
+.contact-list,
+.contact-list div,
+.contact-list dd { min-width: 0; }
+.contact-list dd { overflow-wrap: anywhere; word-break: normal; }
+@media (max-width: 56rem) {
+  .contact-list div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .3rem;
+    padding-block: .9rem;
+  }
+  .contact-list dd { max-width: 100%; }
+}
