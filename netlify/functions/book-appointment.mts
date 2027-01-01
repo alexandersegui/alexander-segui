@@ -33,8 +33,8 @@ export default async (req: Request) => {
   const time = String(input.time || '');
   if (!area || !validText(input.first_name, 80) || !validText(input.surname, 120) ||
       !validText(input.phone, 24) || !validText(input.address, 240) ||
-      !validText(input.email, 254) || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(input.email).trim()) ||
-      !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(input.birth_date || '')) ||
+      !validText(input.email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(input.email).trim()) ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(input.birth_date || '')) ||
       !validText(input.locality, 100) || ![30, 60].includes(duration) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) ||
       input.privacy_accepted !== true) return json(400, { error: 'Revisa los datos de la solicitud.' });
@@ -56,7 +56,7 @@ export default async (req: Request) => {
     return json(400, { error: 'Fecha u hora no válida.' });
   }
 
-  const [birthYear, birthMonth, birthDay] = String(input.birth_date).split('-').map(Number);\n  const birthCheck = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));\n  if (birthCheck.getUTCFullYear() !== birthYear || birthCheck.getUTCMonth() !== birthMonth - 1 ||\n      birthCheck.getUTCDate() !== birthDay || birthCheck.getTime() > Date.now()) {\n    return json(400, { error: 'La fecha de nacimiento no es válida.' });\n  }\n\n  // Convert the selected Europe/Madrid wall time to UTC and reject DST gaps/ambiguities.
+      !/^\d{4}-\d{2}-\d{2}$/.test(String(input.birth_date || '')) ||
   const localAsUtc = Date.UTC(year, month - 1, day, hour, minute);
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -132,7 +132,7 @@ export default async (req: Request) => {
     body: JSON.stringify({
       p_first_name: input.first_name.trim(),
       p_surname: input.surname.trim(),
-      p_phone: input.phone.trim(),\n      p_email: input.email.trim().toLowerCase(),\n      p_birth_date: input.birth_date,
+      p_phone: input.phone.trim(),
       p_address: input.address.trim(),
       p_locality: input.locality.trim(),
       p_postal_code: postal,
