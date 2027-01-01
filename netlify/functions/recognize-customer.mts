@@ -24,7 +24,7 @@ export default async (req: Request) => {
 
   // Compare normalized names locally so PostgREST's accent-sensitive filters
   // cannot exclude matches such as "Álvaro" vs "alvaro".
-  const params = new URLSearchParams({ select: 'id,first_name,surname,phone', order: 'id.asc' });
+  const params = new URLSearchParams({ select: 'id,first_name,surname,phone,locality,postal_code', order: 'id.asc' });
   const rows: any[] = [];
   const pageSize = 1000;
   for (let offset = 0; ; offset += pageSize) {
@@ -57,5 +57,5 @@ export default async (req: Request) => {
   const expires = Math.floor(Date.now() / 1000) + 15 * 60;
   const payload = matches[0].id + '.' + expires;
   const token = payload + '.' + await sign(payload, key);
-  return json(200, { status: 'existing', token });
+  return json(200, { status: 'existing', token, locality: matches[0].locality, postal_code: matches[0].postal_code });
 };
