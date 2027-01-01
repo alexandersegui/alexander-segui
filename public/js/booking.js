@@ -261,43 +261,62 @@ $('#birth-date').addEventListener('input', (event) => {
   input.value = formatted;
 });
 
+let recognitionTimer = null;
+let recognitionRequest = 0;
 async function recognizeCustomer() {
-  const button = $('#recognize-customer');
   const status = $('#customer-match-status');
   const first = value('first-name'), surname = value('surname');
-  if (!first || !surname) { status.textContent = 'Escribe nombre y apellidos antes de comprobar.'; return; }
-  button.disabled = true;
-  status.textContent = 'Comprobando…';
+  const requestId = ++recognitionRequest;
   recognizedCustomerToken = null;
+  $('#customer-details-fields').hidden = true;
+  status.className = 'customer-match-status';
+  status.textContent = '';
+  if (!first || !surname) return;
+  status.textContent = 'Buscando tu ficha…';
   try {
-    const phone = value('phone') ? toInternational($('#prefix').value, value('phone')) : '';
     const response = await fetch('/.netlify/functions/recognize-customer', {
       method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ first_name: first, surname, phone })
+      body: JSON.stringify({ first_name: first, surname })
     });
     const result = await response.json().catch(() => ({}));
+    if (requestId !== recognitionRequest) return;
     if (!response.ok) throw new Error(result.error || 'No se ha podido comprobar.');
     if (result.status === 'existing') {
       recognizedCustomerToken = result.token;
+      status.classList.add('is-recognized');
+      status.innerHTML = '<span aria-hidden="true">✓</span> Cliente registrado';
       $('#customer-details-fields').hidden = true;
-      status.textContent = 'Hemos encontrado tu ficha. Utilizaremos tus datos registrados; no necesitas volver a introducirlos.';
     } else if (result.status === 'multiple' || result.status === 'multiple-phone') {
+      status.textContent = 'Hemos encontrado varias fichas con ese nombre. Introduce tu teléfono para identificarte.';
       $('#customer-details-fields').hidden = false;
-      status.textContent = 'Hay varios clientes con ese nombre. Introduce el teléfono registrado y vuelve a pulsar el botón para identificar tu ficha.';
       $('#phone').focus();
     } else {
+      status.textContent = 'No encontramos una ficha con ese nombre. Completa tus datos para registrarte.';
       $('#customer-details-fields').hidden = false;
-      status.textContent = 'No encontramos una ficha con esos datos. Completa tus datos para registrarte.';
     }
   } catch (error) {
-    status.textContent = error.message || 'No se ha podido comprobar. Inténtalo de nuevo.';
-  } finally { button.disabled = false; }
+    if (requestId !== recognitionRequest) return;
+    status.textContent = error.message || 'No se ha podido comprobar. Completa tus datos para continuar.';
+    $('#customer-details-fields').hidden = false;
+  }
 }
-$('#recognize-customer').addEventListener('click', recognizeCustomer);
-for (const id of ['first-name','surname']) $('#' + id).addEventListener('input', () => {
+function scheduleCustomerRecognition() {
+  clearTimeout(recognitionTimer);
   recognizedCustomerToken = null;
-  $('#customer-details-fields').hidden = false;
-  $('#customer-match-status').textContent = '';
+  recognitionRequest += 1;
+  $('#customer-details-fields').hidden = true;
+  const status = $('#customer-match-status');
+  status.className = 'customer-match-status';
+  status.textContent = '';
+  if (value('first-name') && value('surname')) {
+    status.textContent = 'Comprobando…';
+    recognitionTimer = setTimeout(recognizeCustomer, 650);
+  }
+}
+for (const id of ['first-name','surname']) $('#' + id).addEventListener('input', scheduleCustomerRecognition);
+for (const id of ['first-name','surname']) $('#' + id).addEventListener('change', () => {
+  clearTimeout(recognitionTimer);
+  recognizeCustomer();
 });
 
 function checkDetails() {
