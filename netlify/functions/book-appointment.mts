@@ -14,6 +14,18 @@ function json(status: number, body: unknown) {
 function validText(v: unknown, max: number) {
   return typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
 }
+
+async function verifyCustomerToken(token: unknown, secret: string): Promise<string | null> {
+  if (typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 3 || !/^[0-9a-f-]{36}$/i.test(parts[0]) || Number(parts[1]) < Math.floor(Date.now()/1000)) return null;
+  const payload = parts[0] + '.' + parts[1];
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  const expected = btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  return expected === parts[2] ? parts[0] : null;
+}
+
 function normalize(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
@@ -26,6 +38,18 @@ export default async (req: Request) => {
   let input: any;
   try { input = await req.json(); } catch { return json(400, { error: 'Solicitud no válida.' }); }
 
+  const existingCustomerId = await verifyCustomerToken(input.customer_token, key);
+  let customer = input;
+  if (input.customer_token && !existingCustomerId) return json(400, { error: 'No se ha podido validar tu ficha. Vuelve a comprobar tus datos.' });
+  if (existingCustomerId) {
+    const customerResponse = await fetch(`${SUPABASE_URL}/rest/v1/customers?select=id,first_name,surname,phone,email,birth_date,address&id=eq.${existingCustomerId}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` }
+    });
+    if (!customerResponse.ok) return json(503, { error: 'No se ha podido recuperar tu ficha. Inténtalo de nuevo.' });
+    const rows = await customerResponse.json();
+    if (!rows.length) return json(400, { error: 'No se ha podido validar tu ficha. Vuelve a comprobar tus datos.' });
+    customer = { ...input, ...rows[0] };
+  }
   const postal = String(input.postal_code || '');
   const area = ALLOWED.get(postal);
   const duration = Number(input.duration_minutes);
@@ -128,12 +152,12 @@ export default async (req: Request) => {
     method: 'POST',
     headers,
     body: JSON.stringify({
-      p_first_name: input.first_name.trim(),
-      p_surname: input.surname.trim(),
-      p_phone: input.phone.trim(),
-      p_email: input.email.trim().toLowerCase(),
-      p_birth_date: input.birth_date,
-      p_address: input.address.trim(),
+      p_first_name: customer.first_name.trim(),
+      p_surname: customer.surname.trim(),
+      p_phone: String(customer.phone || ''),
+      p_email: String(customer.email || ''),
+      p_birth_date: customer.birth_date || null,
+      p_address: String(customer.address || input.address || 'Dirección pendiente'),
       p_locality: input.locality.trim(),
       p_postal_code: postal,
       p_customer_note: typeof input.customer_note === 'string' ? input.customer_note.trim().slice(0, 1000) : '',
@@ -142,6 +166,7 @@ export default async (req: Request) => {
       p_duration_minutes: duration,
       p_base_price_cents: base,
       p_travel_fee_cents: travel,
+      p_existing_customer_id: existingCustomerId,
     }),
   });
 
