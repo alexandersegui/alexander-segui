@@ -12,6 +12,7 @@ let availability = null;
 let availabilityError = false;
 let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 30 };
 let booked = [], blocks = [], overrides = [];
+let recognizedCustomerToken = null;
 const lastDay = addDays(today(), 60);
 const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
 const bookingParams = new URLSearchParams(window.location.search);
@@ -260,7 +261,47 @@ $('#birth-date').addEventListener('input', (event) => {
   input.value = formatted;
 });
 
+async function recognizeCustomer() {
+  const button = $('#recognize-customer');
+  const status = $('#customer-match-status');
+  const first = value('first-name'), surname = value('surname');
+  if (!first || !surname) { status.textContent = 'Escribe nombre y apellidos antes de comprobar.'; return; }
+  button.disabled = true;
+  status.textContent = 'Comprobando…';
+  recognizedCustomerToken = null;
+  try {
+    const phone = value('phone') ? toInternational($('#prefix').value, value('phone')) : '';
+    const response = await fetch('/.netlify/functions/recognize-customer', {
+      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ first_name: first, surname, phone })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'No se ha podido comprobar.');
+    if (result.status === 'existing') {
+      recognizedCustomerToken = result.token;
+      $('#customer-details-fields').hidden = true;
+      status.textContent = 'Hemos encontrado tu ficha. Utilizaremos tus datos registrados; no necesitas volver a introducirlos.';
+    } else if (result.status === 'multiple' || result.status === 'multiple-phone') {
+      $('#customer-details-fields').hidden = false;
+      status.textContent = 'Hay varios clientes con ese nombre. Introduce el teléfono registrado y vuelve a pulsar el botón para identificar tu ficha.';
+      $('#phone').focus();
+    } else {
+      $('#customer-details-fields').hidden = false;
+      status.textContent = 'No encontramos una ficha con esos datos. Completa tus datos para registrarte.';
+    }
+  } catch (error) {
+    status.textContent = error.message || 'No se ha podido comprobar. Inténtalo de nuevo.';
+  } finally { button.disabled = false; }
+}
+$('#recognize-customer').addEventListener('click', recognizeCustomer);
+for (const id of ['first-name','surname']) $('#' + id).addEventListener('input', () => {
+  recognizedCustomerToken = null;
+  $('#customer-details-fields').hidden = false;
+  $('#customer-match-status').textContent = '';
+});
+
 function checkDetails() {
+  if (recognizedCustomerToken) return true;
   const phone = toInternational($('#prefix').value, value('phone'));
   const bad = [
     setError('first-name', value('first-name') ? '' : 'Escribe tu nombre.'),
@@ -281,10 +322,12 @@ function reviewRows() {
     ['Fecha', capitalise(longDate(state.date))],
     ['Hora', `${hhmm(state.time)} a ${hhmm(state.time + state.duration)}`],
     ['Nombre', `${value('first-name')} ${value('surname')}`],
-    ['Teléfono', toInternational($('#prefix').value, value('phone'))],
-    ['Correo electrónico', value('email')],
-    ['Fecha de nacimiento', birthDateISO() ? new Date(birthDateISO()+'T12:00:00').toLocaleDateString('es-ES') : value('birth-date')],
-    ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
+    ...(!recognizedCustomerToken ? [
+      ['Teléfono', toInternational($('#prefix').value, value('phone'))],
+      ['Correo electrónico', value('email')],
+      ['Fecha de nacimiento', birthDateISO() ? new Date(birthDateISO()+'T12:00:00').toLocaleDateString('es-ES') : value('birth-date')],
+      ['Dirección', value('address') + ', ' + state.town.postalCode + ' ' + state.town.name],
+    ] : [['Datos personales', 'Ficha de cliente existente']]),
     ...(value('customer-observations') ? [['Observaciones', value('customer-observations')]] : []),
     ['Precio total', money(q.total)],
   ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
@@ -378,12 +421,13 @@ $('#booking').addEventListener('submit', async (e) => {
       body: JSON.stringify({
         first_name: value('first-name'),
         surname: value('surname'),
-        phone: toInternational($('#prefix').value, value('phone')),
-        address: value('address'),
+        phone: recognizedCustomerToken ? '' : toInternational($('#prefix').value, value('phone')),
+        address: recognizedCustomerToken ? '' : value('address'),
         locality: state.town.name,
         postal_code: state.town.postalCode,
-        email: value('email').toLowerCase(),
-        birth_date: birthDateISO(),
+        email: recognizedCustomerToken ? '' : value('email').toLowerCase(),
+        birth_date: recognizedCustomerToken ? null : birthDateISO(),
+        customer_token: recognizedCustomerToken,
         customer_note: value('customer-observations'),
         date: state.date,
         time: hhmm(state.time),
