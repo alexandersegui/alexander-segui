@@ -283,6 +283,13 @@ async function recognizeCustomer() {
     if (!response.ok) throw new Error(result.error || 'No se ha podido comprobar.');
     if (result.status === 'existing') {
       recognizedCustomerToken = result.token;
+      // Reuse the service area already stored in the customer's record.
+      if (result.postal_code && result.locality) {
+        postal.value = String(result.postal_code);
+        locality.value = String(result.locality);
+        fillTownList();
+        showArea(checkArea(postal.value, locality.value), true);
+      }
       status.classList.add('is-recognized');
       status.innerHTML = '<span aria-hidden="true">✓</span> Cliente registrado';
       $('#customer-details-fields').hidden = true;
@@ -437,7 +444,8 @@ $('#booking').addEventListener('submit', async (e) => {
     $('#area-status').textContent = 'Disponibilidad actualizada.';
   }
   if (state.step < STEPS.length) {
-    goTo(state.step + 1);
+    const nextStep = state.step === 2 && recognizedCustomerToken ? 4 : state.step + 1;
+    goTo(nextStep);
     return;
   }
   const submitButton = $('#next');
@@ -485,7 +493,7 @@ $('#booking').addEventListener('submit', async (e) => {
     submitButton.textContent = 'Enviar solicitud';
   }
 });
-$('#back').addEventListener('click', () => goTo(state.step - 1));
+$('#back').addEventListener('click', () => goTo(state.step === 4 && recognizedCustomerToken ? 2 : state.step - 1));
 
 // --- Start ------------------------------------------------------------------
 if (presetPostal) postal.value = presetPostal;
