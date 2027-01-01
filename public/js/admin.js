@@ -31,30 +31,38 @@ async function adminSession() {
     const resetButton = document.querySelector('#admin-reset-request');
     resetButton.disabled = true;
     message.textContent = 'Enviando enlace de recuperación…';
-    const { error } = await supabase.auth.resetPasswordForEmail(email.value.trim(), {
-      redirectTo: `${location.origin}/pages/reset-password.html`,
-    });
-    message.textContent = error
-      ? 'No se ha podido enviar el enlace. Comprueba la configuración de URLs de redirección en Supabase.'
-      : 'Si el correo está registrado, recibirás un enlace para crear una contraseña nueva. Revisa también el correo no deseado.';
-    resetButton.disabled = false;
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.value.trim(), {
+        redirectTo: `${location.origin}/pages/reset-password.html`,
+      });
+      if (error) throw error;
+      message.textContent = 'Si el correo está registrado, recibirás un enlace para crear una contraseña nueva. Revisa también el correo no deseado.';
+    } catch (error) {
+      message.textContent = `No se pudo enviar el enlace: ${error?.message || 'error de conexión'}`;
+    } finally {
+      resetButton.disabled = false;
+    }
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submit.disabled = true;
     message.textContent = 'Comprobando acceso…';
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: email.value.trim(),
-      password: password.value,
-    });
-    if (error || data.user?.email?.toLowerCase() !== 'fisioterapia@alexandersegui.es') {
-      if (data.session) await supabase.auth.signOut();
-      message.textContent = 'No se ha podido validar el acceso. Comprueba el usuario y la contraseña.';
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.value.trim(),
+        password: password.value,
+      });
+      if (error) throw error;
+      if (data.user?.email?.toLowerCase() !== 'fisioterapia@alexandersegui.es') {
+        await supabase.auth.signOut();
+        throw new Error('Esta cuenta no tiene permisos de administración.');
+      }
+      message.textContent = 'Acceso correcto. Abriendo el panel…';
+      location.reload();
+    } catch (error) {
+      message.textContent = `No se pudo iniciar sesión: ${error?.message || 'error de conexión'}`;
       submit.disabled = false;
-      password.value = '';
-      return;
     }
-    location.reload();
   });
   return false;
 }
