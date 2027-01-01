@@ -44,7 +44,7 @@ begin
       or length(trim(p_surname)) not between 1 and 120
       or length(trim(p_phone)) not between 8 and 24
       or length(trim(p_email)) not between 3 and 254
-      or p_email !~* '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$'
+      or p_email !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
       or p_birth_date is null or p_birth_date > current_date
       or length(trim(p_address)) not between 5 and 240
     then
