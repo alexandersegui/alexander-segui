@@ -3,6 +3,7 @@
 
 .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 2rem; padding: 1.75rem 1rem 1.25rem; background: var(--navy); color: var(--white); }
 .side-brand { padding-inline: 0.75rem; font-weight: 600; font-size: 1.125rem; line-height: 1.25; letter-spacing: -0.015em; }
+.side-brand img { display: block; width: min(190px, 100%); max-height: 50px; object-fit: contain; object-position: left center; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
 .side nav { display: grid; gap: 0.25rem; }
 .side a { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 2.75rem; padding: 0.4rem 0.75rem; border-radius: var(--radius); color: #d3dfe6; text-decoration: none; white-space: nowrap; }
 .side a:hover { background: var(--navy-soft); color: var(--white); }
