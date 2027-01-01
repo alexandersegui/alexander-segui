@@ -197,3 +197,6 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
 .customer-actions { display: flex; justify-content: flex-end; margin-top: .75rem; }
 .customer-history { display: grid; gap: .5rem; }
 @media (max-width: 40rem) { .customer-main { flex-direction: column; } }
+
+.admin-reset-link { justify-self: start; border: 0; padding: .35rem 0; background: transparent; color: var(--slate-text); text-decoration: underline; text-underline-offset: .2em; }
+.admin-reset-link:disabled { opacity: .6; }
