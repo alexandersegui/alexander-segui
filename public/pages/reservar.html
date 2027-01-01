@@ -86,13 +86,10 @@
               <label for="surname">Apellidos</label>
               <input id="surname" autocomplete="family-name" aria-describedby="surname-error">
               <p class="field-error" id="surname-error"></p>
+              <p class="customer-match-status" id="customer-match-status" role="status" aria-live="polite"></p>
             </div>
           </div>
-          <div class="field">
-            <button type="button" class="button button-quiet" id="recognize-customer">Comprobar si ya soy cliente</button>
-            <p class="field-hint" id="customer-match-status" role="status" aria-live="polite"></p>
-          </div>
-          <div id="customer-details-fields">
+          <div id="customer-details-fields" hidden>
           <div class="field-row field-row-phone">
             <div class="field">
               <label for="prefix">Prefijo</label>
