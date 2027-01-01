@@ -366,6 +366,9 @@ function requestRow(a) {
         button('Enviar confirmación por WhatsApp Business', () => sendConfirmation(a), 'button-quiet'),
         button('Modificar cita', () => openEdit(a), 'button-quiet'),
         button('Cancelar cita', () => openRelease(a), 'button-quiet'),
+      ],
+      a.status === 'cancelled' && [
+        button('Informar de la cancelación por WhatsApp Business', () => sendCancellationNotice(a), 'button-quiet'),
       ]));
 }
 
@@ -974,6 +977,19 @@ function sendConfirmation(a) {
   const digits = whatsappPhone(a.client.phone);
   if (!digits) { toast('El cliente no tiene un teléfono válido.'); return; }
   window.location.href = whatsappUrl(a, digits);
+}
+
+/** Open a ready-to-send WhatsApp Business message informing the client of cancellation. */
+function sendCancellationNotice(a) {
+  const digits = whatsappPhone(a.client.phone);
+  if (!digits) { toast('El cliente no tiene un teléfono válido.'); return; }
+  const message = `Hola ${a.client.firstName}, te informamos de que tu cita de fisioterapia a domicilio con Alexander Segui, prevista para el ${capitalise(longDate(a.date))} a las ${hhmm(a.start)}, ha sido cancelada.\n\nSentimos las molestias. Si deseas concertar otra cita, puedes responder a este mensaje.\n\nAlexander Segui Fisioterapia`;
+  const encoded = encodeURIComponent(message);
+  const fallback = `https://wa.me/${digits}?text=${encoded}`;
+  const url = /Android/i.test(navigator.userAgent)
+    ? `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(fallback)};end`
+    : fallback;
+  window.location.href = url;
 }
 
 function viewAvailability() {
