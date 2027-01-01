@@ -27,6 +27,18 @@ async function adminSession() {
   const password = document.querySelector('#admin-password');
   const message = document.querySelector('#admin-login-error');
   const submit = form.querySelector('button[type="submit"]');
+  document.querySelector('#admin-reset-request')?.addEventListener('click', async () => {
+    const resetButton = document.querySelector('#admin-reset-request');
+    resetButton.disabled = true;
+    message.textContent = 'Enviando enlace de recuperación…';
+    const { error } = await supabase.auth.resetPasswordForEmail(email.value.trim(), {
+      redirectTo: `${location.origin}/pages/reset-password.html`,
+    });
+    message.textContent = error
+      ? 'No se ha podido enviar el enlace. Comprueba la configuración de URLs de redirección en Supabase.'
+      : 'Si el correo está registrado, recibirás un enlace para crear una contraseña nueva. Revisa también el correo no deseado.';
+    resetButton.disabled = false;
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     submit.disabled = true;
