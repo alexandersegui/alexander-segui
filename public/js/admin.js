@@ -293,7 +293,7 @@ function viewRequests() {
 }
 
 function viewConfirmed() {
-  return [heading('Citas confirmadas'), requestList(upcoming('confirmed'), 'No hay citas confirmadas próximamente.')];
+  return [h('div', { class: 'list-head' }, heading('Citas confirmadas'), button('Nueva cita', () => openManualBooking())), requestList(upcoming('confirmed'), 'No hay citas confirmadas próximamente.')];
 }
 
 async function loadCustomers() {
@@ -420,6 +420,7 @@ function viewCalendar() {
 
   return [
     heading('Calendario'),
+    h('div', { class: 'calendar-quick-actions' }, button('Nueva cita', () => openManualBooking())),
     h('div', { class: 'cal-head' },
       h('h2', { 'aria-live': 'polite' }, title),
       h('div', { class: 'cal-nav' },
@@ -455,6 +456,49 @@ function showDialog(title, tag, ...content) {
   if (!dialog.open) dialog.showModal();
 }
 
+function openManualBooking() {
+  if (!customerRecords.length) { toast('Primero registra un cliente.'); location.hash = '#clientes'; return; }
+  const customer = h('select', { id: 'manual-customer', required: true }, h('option', { value: '' }, 'Selecciona un cliente'), customerRecords.map(c => h('option', { value: c.id }, c.first_name + ' ' + c.surname + ' · ' + c.postal_code)));
+  const date = h('input', { id: 'manual-date', type: 'date', min: today(), max: addDays(today(), 180), value: state.date >= today() ? state.date : today(), required: true });
+  const time = h('input', { id: 'manual-time', type: 'time', value: '10:00', step: '900', required: true });
+  const duration = h('select', { id: 'manual-duration' }, [30,60].map(m => h('option', { value: m }, m + ' minutos')));
+  const recurring = h('input', { id: 'manual-recurring', type: 'checkbox' });
+  const until = h('input', { id: 'manual-until', type: 'date', min: date.value, max: addDays(today(), 180), value: addDays(date.value, 28) });
+  const untilField = h('label', { class: 'manual-until-field' }, 'Repetir semanalmente hasta', until); untilField.hidden = true;
+  recurring.addEventListener('change', () => { untilField.hidden = !recurring.checked; });
+  const note = h('p', { class: 'edit-note', role: 'status' });
+  const save = button('Guardar cita(s)', async () => {
+    const selected = customerRecords.find(c => c.id === customer.value);
+    if (!selected || !date.value || !time.value) { note.textContent = 'Selecciona cliente, fecha y hora.'; return; }
+    if (recurring.checked && (!until.value || until.value < date.value)) { note.textContent = 'La fecha final debe ser posterior a la primera cita.'; return; }
+    const minutes = Number(duration.value);
+    const startMinutes = Number(time.value.slice(0,2))*60 + Number(time.value.slice(3,5));
+    const town = towns.find(t => t.postalCode === selected.postal_code) || { name: selected.locality, postalCode: selected.postal_code, surcharge: 0 };
+    const pricing = quote(town, minutes);
+    const dates = [];
+    for (let d = date.value; d <= (recurring.checked ? until.value : date.value); d = addDays(d, 7)) dates.push(d);
+    if (dates.length > 27) { note.textContent = 'La serie supera el límite de 27 citas.'; return; }
+    const conflicts = [];
+    for (const d of dates) {
+      const end = startMinutes + minutes;
+      const inHours = calendarIntervals(d).some(([a,b]) => startMinutes >= a && end <= b);
+      const blocked = calendarBlocksOn(d).some(b => startMinutes < b.end && end > b.start);
+      const booked = appointments.some(a => a.date === d && holdsSlot(a) && startMinutes < endOf(a) + 15 && end > a.start - 15);
+      if (!inHours || blocked || booked) conflicts.push(d);
+    }
+    if (conflicts.length) { note.textContent = 'No se ha guardado. Horarios no disponibles: ' + conflicts.map(d => shortDate(d)).join(', '); return; }
+    save.disabled = true;
+    const rows = dates.map(d => { const startAt = new Date(d + 'T' + time.value + ':00'); const endAt = new Date(startAt.getTime() + minutes*60000); return { customer_id:selected.id, starts_at:startAt.toISOString(), ends_at:endAt.toISOString(), duration_minutes:minutes, base_price_cents:Math.round(pricing.base*100), travel_fee_cents:Math.round(pricing.surcharge*100), status:'confirmed' }; });
+    const { error } = await supabase.from('appointments').insert(rows);
+    if (error) { save.disabled = false; note.textContent = 'No se ha podido guardar: ' + (error.message || 'horario ocupado'); return; }
+    await loadAppointments(); finish(dates.length === 1 ? 'Cita creada y confirmada.' : dates.length + ' citas recurrentes creadas y confirmadas.');
+  });
+  showDialog('Nueva cita', null, h('p', { class:'detail-text' }, 'Reserva para un cliente registrado. Las citas se guardarán como confirmadas.'),
+    h('div', { class:'manual-booking-form' },
+      h('label', null, 'Cliente', customer), h('label', null, 'Fecha', date), h('label', null, 'Hora', time), h('label', null, 'Duración', duration),
+      h('label', { class:'inline-check' }, recurring, ' Repetir cada semana'), untilField, note,
+      h('div', { class:'detail-actions' }, save, button('Cancelar', () => dialog.close(), 'button-quiet'))));
+}
 function openDetail(a) {
   const { client } = a;
   const rows = [
