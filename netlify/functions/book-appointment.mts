@@ -54,8 +54,6 @@ export default async (req: Request) => {
       calendarCheck.getUTCDate() !== day || hour > 23 || minute > 59) {
     return json(400, { error: 'Fecha u hora no válida.' });
   }
-
-      !/^\d{4}-\d{2}-\d{2}$/.test(String(input.birth_date || '')) ||
   const localAsUtc = Date.UTC(year, month - 1, day, hour, minute);
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
