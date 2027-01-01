@@ -50,3 +50,6 @@ function drawMap() {
   host.replaceChildren(svg);
 }
 
+
+// Render the service-area diagram on the homepage.
+drawMap();
