@@ -1,4 +1,4 @@
-import { towns } from './fixtures.js';
+import { towns, prices } from './fixtures.js';
 import { h, $, $$ } from './dom.js';
 import { applyAssets } from './assets.js';
 
@@ -56,3 +56,56 @@ function drawMap() {
 
 // Render the service-area diagram on the homepage.
 drawMap();
+
+
+// Interactive service-area and price finder.
+function initFinder() {
+  const postal = $('#finder-postal');
+  const townSelect = $('#finder-town');
+  const duration = $('#finder-duration');
+  const result = $('#finder-result');
+  if (!postal || !townSelect || !duration || !result) return;
+
+  const postalCodes = [...new Set(towns.map((town) => town.postalCode))].sort();
+  postalCodes.forEach((code) => {
+    const option = document.createElement('option');
+    option.value = code;
+    option.textContent = code;
+    postal.append(option);
+  });
+  towns.forEach((town) => {
+    const option = document.createElement('option');
+    option.value = town.id;
+    option.textContent = town.name;
+    townSelect.append(option);
+  });
+
+  function showPrice(town) {
+    if (!town) {
+      result.innerHTML = '<span>Selecciona tu zona para consultar el precio.</span>';
+      return;
+    }
+    const base = prices[Number(duration.value)];
+    const total = base + town.surcharge;
+    const surchargeText = town.surcharge
+      ? 'Incluye 10 € de suplemento por desplazamiento.'
+      : 'Desplazamiento incluido.';
+    result.innerHTML = `<span>Precio para ${town.name} · ${duration.value} minutos</span><strong>${total} €</strong><small>${surchargeText}</small>`;
+  }
+
+  postal.addEventListener('change', () => {
+    const town = towns.find((item) => item.postalCode === postal.value);
+    townSelect.value = town?.id || '';
+    showPrice(town);
+  });
+  townSelect.addEventListener('change', () => {
+    const town = towns.find((item) => item.id === townSelect.value);
+    postal.value = town?.postalCode || '';
+    showPrice(town);
+  });
+  duration.addEventListener('change', () => {
+    const town = towns.find((item) => item.id === townSelect.value);
+    showPrice(town);
+  });
+}
+initFinder();
