@@ -335,19 +335,48 @@ $('#booking').addEventListener('submit', async (e) => {
     goTo(state.step + 1);
     return;
   }
-  // The slot may have gone while the form was being filled in.
-  if (!slotsFor(state.date).includes(state.time)) {
-    state.time = null;
-    goTo(2);
-    $('#when-error').textContent = 'Esa hora acaba de dejar de estar disponible. Elige otra, por favor.';
-    return;
+  const submitButton = $('#next');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Enviando solicitud…';
+  $('#when-error').textContent = '';
+  try {
+    const response = await fetch('/.netlify/functions/book-appointment', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        first_name: value('first-name'),
+        surname: value('surname'),
+        phone: toInternational($('#prefix').value, value('phone')),
+        address: value('address'),
+        locality: state.town.name,
+        postal_code: state.town.postalCode,
+        email: value('email').toLowerCase(),
+        birth_date: value('birth-date'),
+        date: state.date,
+        time: hhmm(state.time),
+        duration_minutes: state.duration,
+        privacy_accepted: $('#privacy').checked
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) {
+      $('#when-error').textContent = result.error || 'No se ha podido enviar la solicitud. Inténtalo de nuevo.';
+      return;
+    }
+    $('#done-review').replaceChildren(...reviewRows());
+    $('#done-reference').textContent = 'Referencia de solicitud: ' + result.reference;
+    $('#done-message').textContent = 'Tu solicitud se ha guardado correctamente y queda pendiente de confirmación por parte de la clínica.';
+    $('#booking').hidden = true;
+    $('#summary').hidden = true;
+    $('#done').hidden = false;
+    $('#done h2').focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
+  } catch {
+    $('#when-error').textContent = 'No se ha podido conectar con el servicio de reservas. Comprueba tu conexión e inténtalo de nuevo.';
+  } finally {
+    submitButton.disabled = false;
+    submitButton.textContent = 'Enviar solicitud';
   }
-  $('#done-review').replaceChildren(...reviewRows());
-  $('#booking').hidden = true;
-  $('#summary').hidden = true;
-  $('#done').hidden = false;
-  $('#done h2').focus({ preventScroll: true });
-  window.scrollTo({ top: 0 });
 });
 $('#back').addEventListener('click', () => goTo(state.step - 1));
 
