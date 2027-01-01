@@ -742,6 +742,7 @@ function openDetail(a) {
     h('dl', { class: 'detail-list' }, rows.map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)))),
     editable && h('div', { class: 'detail-actions' },
       a.status === 'pending' && button('Confirmar cita', () => setStatus(a, 'confirmed')),
+      a.status === 'confirmed' && button('Enviar confirmación por WhatsApp', () => sendConfirmation(a), 'button-quiet'),
       button('Modificar cita', () => openEdit(a), 'button-quiet'),
       button(a.status === 'pending' ? 'Rechazar cita' : 'Cancelar cita', () => openRelease(a), 'button-quiet')));
 }
@@ -855,6 +856,24 @@ async function setStatus(a, status) {
     if (whatsappTab) whatsappTab.location.href = url;
     else toast('Cita confirmada. No se pudo abrir WhatsApp; abre la ficha del cliente para contactar.');
   }
+}
+
+
+/** Re-send the confirmation message for an appointment that is already confirmed. */
+function sendConfirmation(a) {
+  const rawPhone = String(a.client.phone || '').trim();
+  let phone = rawPhone.replace(/[^\\d+]/g, '');
+  if (phone.startsWith('00')) phone = '+' + phone.slice(2);
+  if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
+  const digits = phone.replace(/\\D/g, '');
+  if (!digits) { toast('El cliente no tiene un teléfono válido.'); return; }
+  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
+  const encoded = encodeURIComponent(message);
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const url = isAndroid
+    ? `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`
+    : `https://wa.me/${digits}?text=${encoded}`;
+  window.open(url, '_blank');
 }
 
 
