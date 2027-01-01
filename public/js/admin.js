@@ -11,6 +11,7 @@ async function adminSession() {
   const { data: { session } } = await supabase.auth.getSession();
   const allowed = session?.user?.email?.toLowerCase() === 'fisioterapia@alexandersegui.es';
   if (allowed) {
+    document.querySelector('#admin-login').hidden = true;
     document.querySelector('.side').hidden = false;
     document.querySelector('.panel').hidden = false;
     return true;
@@ -42,7 +43,7 @@ async function adminSession() {
   return false;
 }
 
-if (!(await adminSession())) throw new Error('Admin authentication required');
+if (await adminSession()) {
 
 async function loadAppointments() {
   const { data, error } = await supabase.from('appointments').select('*, customers(*)').order('starts_at');
@@ -922,3 +923,4 @@ window.addEventListener('hashchange', () => {
   window.scrollTo({ top: 0 });
 });
 render();
+}
