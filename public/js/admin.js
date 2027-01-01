@@ -961,12 +961,18 @@ function render(focusHeading = false) {
   const id = current;
   $('#vista').replaceChildren(...views[id]());
   $('#pending-badge').textContent = String(upcoming('pending').length || '');
-  $$('#admin-nav a').forEach((link) => {
+  $('#admin-nav a').forEach((link) => {
     if (link.hash === `#${id}`) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  const mobileNav = $('#mobile-admin-nav');
+  if (mobileNav) mobileNav.value = id;
   if (focusHeading) $('#vista h1').focus({ preventScroll: true });
 }
+
+$('#mobile-admin-nav')?.addEventListener('change', (event) => {
+  location.hash = event.target.value;
+});
 
 window.addEventListener('hashchange', () => {
   if (location.hash === '#vista') return;
