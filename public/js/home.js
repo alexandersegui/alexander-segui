@@ -88,9 +88,12 @@ function initFinder() {
     const base = prices[Number(duration.value)];
     const total = base + town.surcharge;
     const surchargeText = town.surcharge
-      ? 'Incluye 10 € de suplemento por desplazamiento.'
-      : 'Desplazamiento incluido.';
-    result.innerHTML = `<span>Precio para ${town.name} · ${duration.value} minutos</span><strong>${total} €</strong><small>${surchargeText}</small>`;
+      ? `La población tiene un suplemento de ${town.surcharge} € por desplazamiento.`
+      : 'Esta población no tiene suplemento por desplazamiento.';
+    const breakdown = town.surcharge
+      ? `${base} € sesión + ${town.surcharge} € desplazamiento`
+      : 'Desplazamiento incluido en el precio';
+    result.innerHTML = `<span>Precio para ${town.name} · ${duration.value} minutos</span><strong>${total} €</strong><small>${breakdown}</small><small>${surchargeText}</small>`;
   }
 
   postal.addEventListener('change', () => {
