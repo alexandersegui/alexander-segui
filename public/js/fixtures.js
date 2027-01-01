@@ -67,7 +67,7 @@ export const settings = {
     5: [[540, 840]],
   },
   slotStep: 30,
-  buffer: 15,
+  buffer: 30,
   minNotice: 120,
   horizonDays: 60,
 };
