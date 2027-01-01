@@ -7,7 +7,7 @@ import { applyAssets } from './assets.js';
 
 applyAssets();
 
-const STEPS = ['Día y hora', 'Zona', 'Tus datos', 'Revisión'];
+const STEPS = ['Día y hora', 'Tus datos', 'Zona', 'Revisión'];
 let availability = null;
 let availabilityError = false;
 let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 30 };
@@ -392,7 +392,7 @@ function goTo(step, focus = true) {
     renderDurations();
     renderWhen();
   }
-  if (step === 2 && state.town) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
+  if (step === 3 && state.town) $('#address-hint').textContent = `Calle, número y piso en ${state.town.name} (${state.town.postalCode}).`;
   if (step === 4) $('#review').replaceChildren(...reviewRows());
   renderSummary();
   if (focus) {
@@ -403,7 +403,7 @@ function goTo(step, focus = true) {
 }
 
 const canLeave = {
-  2() {
+  3() {
     const result = checkArea(postal.value, locality.value);
     showArea(result, true);
     if (result.status !== 'ok') (result.field === 'postal' ? postal : locality).focus();
@@ -414,7 +414,7 @@ const canLeave = {
     $('#when-error').textContent = ok ? '' : 'Elige una hora para continuar.';
     return ok;
   },
-  3: checkDetails,
+  2: checkDetails,
   4() {
     const missing = setError('privacy', $('#privacy').checked ? '' : 'Necesitamos tu aceptación para gestionar la cita.');
     if (missing) missing.focus();
