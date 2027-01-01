@@ -897,7 +897,8 @@ async function setStatus(a, status) {
       toast('Cita confirmada, pero el teléfono del cliente no es válido.');
       return;
     }
-    if (!whatsappTab) toast('Cita confirmada. Pulsa «Enviar confirmación por WhatsApp» en el detalle para abrir el mensaje.');
+    if (whatsappTab) whatsappTab.location.href = whatsappUrl(a, digits);
+    else toast('Cita confirmada. Pulsa «Enviar confirmación por WhatsApp Business» en el detalle para abrir el mensaje.');
   }
 }
 
@@ -909,15 +910,22 @@ function whatsappPhone(rawPhone) {
 }
 
 function whatsappUrl(a, digits) {
-  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\n\nFecha: ${capitalise(longDate(a.date))}\nHora: ${timeRange(a)}\nDuración: ${a.duration} minutos\nPrecio total: ${money(a.total)}\n\n¡Gracias!`;
-  return `whatsapp-business://send?phone=${digits}&text=${encodeURIComponent(message)}`;
+  const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
+  const encoded = encodeURIComponent(message);
+  const fallback = `https://wa.me/${digits}?text=${encoded}`;
+  // Android: target WhatsApp Business explicitly by package name.
+  // Other platforms: use WhatsApp's universal link.
+  if (/Android/i.test(navigator.userAgent)) {
+    return `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+  }
+  return fallback;
 }
 
 /** Re-send the confirmation message for an appointment that is already confirmed. */
 function sendConfirmation(a) {
   const digits = whatsappPhone(a.client.phone);
   if (!digits) { toast('El cliente no tiene un teléfono válido.'); return; }
-  window.open(whatsappUrl(a, digits), '_blank', 'noopener,noreferrer');
+  window.location.href = whatsappUrl(a, digits);
 }
 
 function viewAvailability() {
