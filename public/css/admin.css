@@ -277,3 +277,21 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
   .week.is-week .event span { white-space: normal; overflow-wrap: anywhere; }
   .week.is-week .event span + span { display: none; }
 }
+
+/* Appointment detail actions: clearer hierarchy and mobile-safe sizing. */
+.detail-actions { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: .85rem; }
+.attendance-actions { display: grid; gap: .55rem; }
+.attendance-actions p { margin: 0; color: var(--slate-text); font-size: .95rem; }
+.attendance-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.attendance-buttons .button { width: 100%; min-width: 0; padding-inline: .65rem; }
+.button-attended.is-selected { border-color: #27835b; background: #e8f4ed; color: #17613f; }
+.button-missed.is-selected, .button-cancel { border-color: #d9b8b8; background: #fff7f7; color: #934747; }
+.button-whatsapp { width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; background: var(--navy); color: var(--white); }
+.detail-secondary-actions { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: .25rem; border-top: 1px solid var(--line); }
+@media (max-width: 40rem) {
+  dialog { padding: 1.25rem; }
+  .attendance-buttons { gap: .4rem; }
+  .attendance-buttons .button { min-height: 2.65rem; font-size: .92rem; }
+  .button-whatsapp { min-height: 2.8rem; font-size: .95rem; }
+  .detail-secondary-actions .button { flex: 1 1 auto; }
+}
