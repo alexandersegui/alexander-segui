@@ -80,11 +80,16 @@ function initFinder() {
     townSelect.append(option);
   });
 
+  const bookingLink = $('#finder-booking');
+
   function showPrice(town) {
     if (!town) {
       result.innerHTML = '<span>Selecciona tu zona para consultar el precio.</span>';
+      bookingLink.hidden = true;
       return;
     }
+    bookingLink.href = `/reservar?postal=${encodeURIComponent(town.postalCode)}&locality=${encodeURIComponent(town.name)}&duration=${encodeURIComponent(duration.value)}`;
+    bookingLink.hidden = false;
     const base = prices[Number(duration.value)];
     const total = base + town.surcharge;
     const surchargeText = town.surcharge
