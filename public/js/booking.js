@@ -418,6 +418,11 @@ const canLeave = {
 
 $('#booking').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (state.step === 3 && value('first-name') && value('surname') && !recognizedCustomerToken &&
+      $('#customer-match-status').textContent === 'Comprobando…') {
+    clearTimeout(recognitionTimer);
+    await recognizeCustomer();
+  }
   if (!canLeave[state.step]()) return;
   if (state.step === 1 && !availability) {
     $('#area-status').textContent = 'Consultando disponibilidad…';
