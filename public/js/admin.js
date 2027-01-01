@@ -333,7 +333,7 @@ function viewStatistics() {
       h('h2', null, 'Desglose mensual'),
       monthly.map(item => h('article', { class: 'stats-month' },
         h('div', { class: 'stats-month-head' },
-          h('strong', null, capitalise(monthName(item.key + '-01')) + ' ' + item.key.slice(0,4)),
+          h('strong', null, capitalise(monthName(item.key + '-01'))),
           h('span', null, `${item.count} citas · ${item.completed} completadas · ${money(item.revenue)}`)),
         h('div', { class: 'stats-bar-track' }, h('span', { class: 'stats-bar', style: { width: `${item.count / maxCount * 100}%` } }))))),
     h('section', { class: 'stats-monthly' },
