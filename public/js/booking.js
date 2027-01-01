@@ -251,6 +251,15 @@ function birthDateISO() {
     parsed.getDate() === Number(day) && iso <= today() ? iso : '';
 }
 
+$('#birth-date').addEventListener('input', (event) => {
+  const input = event.currentTarget;
+  const digits = input.value.replace(/\D/g, '').slice(0, 8);
+  let formatted = digits;
+  if (digits.length > 4) formatted = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+  else if (digits.length > 2) formatted = digits.slice(0, 2) + '/' + digits.slice(2);
+  input.value = formatted;
+});
+
 function checkDetails() {
   const phone = toInternational($('#prefix').value, value('phone'));
   const bad = [
