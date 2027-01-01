@@ -81,3 +81,24 @@
   .review div { grid-template-columns: 7rem 1fr; }
   .step-actions .button { flex: 1; }
 }
+
+
+/* Branded slogan banner at the top of the booking flow. */
+.booking-banner {
+  width: 100%;
+  overflow: hidden;
+  background: var(--navy);
+}
+.booking-banner img {
+  display: block;
+  width: 100%;
+  max-height: 23rem;
+  object-fit: cover;
+  object-position: center;
+}
+.booking-content { padding-block: 1.5rem 5rem; }
+.booking-content h1 { margin-top: 1rem; font-size: clamp(2.1rem, 5vw, 3.25rem); letter-spacing: -0.03em; }
+@media (max-width: 40rem) {
+  .booking-banner img { min-height: 10rem; max-height: 13rem; object-fit: cover; }
+  .booking-content { padding-bottom: 3rem; }
+}
