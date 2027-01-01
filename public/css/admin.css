@@ -8,7 +8,9 @@
 .side a:hover { background: var(--navy-soft); color: var(--white); }
 .side a[aria-current="page"] { background: var(--white); color: var(--navy); font-weight: 600; }
 .side :focus-visible { outline-color: var(--slate-light); outline-offset: 1px; }
-.side-exit { margin-top: auto; font-size: 0.9375rem; }
+.side-exit { font-size: 0.9375rem; }
+.side-footer { margin-top: auto; padding: 1.25rem 0.75rem 0.25rem; border-top: 1px solid rgb(255 255 255 / 0.16); }
+.side-footer img { display: block; width: min(190px, 100%); max-height: 46px; object-fit: contain; object-position: left center; filter: grayscale(1) invert(1); mix-blend-mode: screen; }
 .badge { min-width: 1.5rem; padding: 0 0.4rem; border-radius: 1rem; background: var(--wait-bg); color: var(--wait); font-size: 0.875rem; font-weight: 650; text-align: center; }
 .badge:empty { display: none; }
 
@@ -127,6 +129,7 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
   .side { position: static; height: auto; gap: 0.75rem; padding: 1rem; }
   .side nav { display: flex; overflow-x: auto; margin-inline: -1rem; padding: 3px 1rem; }
   .side-exit { margin-top: 0; }
+  .side-footer { margin-top: 0.5rem; padding-top: 0.75rem; }
   .request { grid-template-columns: minmax(0, 1fr) auto; }
   .request-who { grid-column: 1 / -1; grid-row: 2; }
   .request-actions { grid-column: 1 / -1; }
