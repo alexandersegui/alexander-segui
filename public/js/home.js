@@ -46,7 +46,9 @@ function drawMap() {
   const project=t=>({x:65+((t.lon-minLon)/(maxLon-minLon))*480,y:95+((maxLat-t.lat)/(maxLat-minLat))*345});
   const offsets={benimeli:[0,-22,'middle'],rafol:[-12,5,'end'],sanet:[12,23,'start'],tormos:[-12,7,'end'],sagra:[-12,5,'end'],denia:[0,28,'middle'],pego:[0,28,'middle'],beniarbeig:[0,-22,'middle'],ondara:[22,16,'start'],pedreguer:[14,5,'start'],benidoleig:[14,5,'start'],orba:[-12,5,'end'],alcalali:[-12,5,'end'],lliber:[14,5,'start']};
   towns.forEach(t=>{
-    const p=project(t), [dx,dy,anchor]=offsets[t.id]||[13,5,'start'];
+    const p=project(t);
+    if (t.id === 'ondara') { p.x += 8; p.y += 8; }
+    const [dx,dy,anchor]=t.id === 'ondara' ? [14,8,'start'] : (offsets[t.id]||[13,5,'start']);
     const g=add('g',{});
     // A small halo makes each town legible without turning the map into a pin list.
     add('circle',{cx:p.x,cy:p.y,r:t.major?8:5.5,fill:'#b7cbd6',stroke:'#00263a','stroke-width':3},g);
