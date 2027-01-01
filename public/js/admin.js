@@ -297,7 +297,7 @@ function viewConfirmed() {
 }
 
 async function loadCustomers() {
-  const {data,error}=await supabase.from('customers').select('id,first_name,surname,phone,address,locality,postal_code,created_at').order('created_at',{ascending:false});
+  const {data,error}=await supabase.from('customers').select('id,first_name,surname,phone,email,birth_date,treatment_area,address,locality,postal_code,created_at').order('created_at',{ascending:false});
   if(error) throw error;
   customerRecords=data||[];
 }
@@ -307,14 +307,14 @@ function viewCustomers() {
   const list=h('div',{id:'customer-results',class:'customer-list'});
   function draw(query='') {
     const term=query.trim().toLocaleLowerCase('es');
-    const filtered=customerRecords.filter(x=>[`${x.first_name} ${x.surname}`,x.phone,x.locality,x.postal_code,x.address].join(' ').toLocaleLowerCase('es').includes(term));
+    const filtered=customerRecords.filter(x=>[`${x.first_name} ${x.surname}`,x.phone,x.email,x.locality,x.postal_code,x.address].join(' ').toLocaleLowerCase('es').includes(term));
     count.textContent=`${filtered.length} de ${customerRecords.length} clientes`;
     list.replaceChildren(...filtered.map(customer=>{
       const visits=appointments.filter(a=>a.client.id===customer.id).sort(byTime);
       const town=towns.find(t=>t.postalCode===customer.postal_code);
       return h('article',{class:'customer-card'},
         h('div',{class:'customer-main'},
-          h('div',null,h('h3',null,`${customer.first_name} ${customer.surname}`),h('p',null,customer.phone),h('p',null,`${customer.postal_code} · ${customer.locality||town?.name||'Localidad no indicada'}`)),
+          h('div',null,h('h3',null,`${customer.first_name} ${customer.surname}`),h('p',null,customer.phone),h('p',null,customer.email||'Sin correo electrónico'),h('p',null,`${customer.postal_code} · ${customer.locality||town?.name||'Localidad no indicada'}`)),
           h('span',{class:'customer-visits'},`${visits.length} ${visits.length===1?'cita':'citas'}`)),
         h('div',{class:'customer-actions'},button('Ver ficha',()=>openCustomer(customer,visits))));
     }));
@@ -329,7 +329,10 @@ function openCustomer(customer,visits) {
   const rows=[
     ['Nombre',`${customer.first_name} ${customer.surname}`],
     ['Teléfono',customer.phone],
+    ['Correo electrónico',customer.email],
+    ['Fecha de nacimiento',customer.birth_date?new Date(customer.birth_date+'T12:00:00').toLocaleDateString('es-ES'):'—'],
     ['Dirección',customer.address],
+    ['Zona a tratar',customer.treatment_area],
     ['Localidad',customer.locality||town?.name||'—'],
     ['Código postal',customer.postal_code],
     ['Cliente desde',customer.created_at?new Date(customer.created_at).toLocaleDateString('es-ES'):'—'],
@@ -337,7 +340,8 @@ function openCustomer(customer,visits) {
   showDialog(`${customer.first_name} ${customer.surname}`,null,
     h('dl',{class:'detail-list'},rows.map(([label,value])=>h('div',null,h('dt',null,label),h('dd',null,value||'—')))),
     h('h3',null,'Historial de citas'),
-    visits.length?h('div',{class:'customer-history'},visits.map(a=>h('button',{type:'button',class:'agenda-row',onclick:()=>openDetail(a)},h('span',null,`${capitalise(longDate(a.date))} · ${timeRange(a)}`),h('strong',null,STATUS[a.status]||a.status),h('span',null,money(a.total))))):h('p',{class:'empty'},'Este cliente todavía no tiene citas registradas.'));
+    visits.length?h('div',{class:'customer-history'},visits.map(a=>h('button',{type:'button',class:'agenda-row',onclick:()=>openDetail(a)},h('span',null,`${capitalise(longDate(a.date))} · ${timeRange(a)}`),h('strong',null,STATUS[a.status]||a.status),h('span',null,money(a.total))))):h('p',{class:'empty'},'Este cliente todavía no tiene citas registradas.'),
+    h('div',{class:'detail-actions'},button('Editar ficha',()=>editCustomer(customer),'button-quiet')));
 }
 
 
@@ -354,14 +358,18 @@ function openManualBooking() {
   const first = h('input', { id: 'manual-first', maxlength: '80', required: true });
   const surname = h('input', { id: 'manual-surname', maxlength: '120', required: true });
   const phone = h('input', { id: 'manual-phone', type: 'tel', maxlength: '24', required: true });
+  const email = h('input', { id: 'manual-email', type: 'email', maxlength: '254' });
+  const birthDate = h('input', { id: 'manual-birth-date', type: 'date' });
+  const treatmentArea = h('textarea', { id: 'manual-treatment-area', maxlength: '2000', placeholder: 'Ej.: zona lumbar, cervicales, hombro…' });
   const address = h('input', { id: 'manual-address', maxlength: '240', required: true });
   const postal = h('select', { id: 'manual-postal', required: true },
     h('option', { value: '' }, 'Selecciona código postal'),
     ...[...new Set(towns.map(t => t.postalCode))].map(code => h('option', { value: code }, code)));
   const locality = h('select', { id: 'manual-locality', required: true }, h('option', { value: '' }, 'Selecciona localidad'));
   const field = (label, input) => h('label', null, label, input);
-  newWrap.append(field('Nombre', first), field('Apellidos', surname), field('Teléfono', phone),
-    field('Dirección', address), field('Código postal', postal), field('Localidad', locality));
+  newWrap.append(field('Nombre', first), field('Apellidos', surname), field('Teléfono', phone), field('Correo electrónico', email),
+    field('Fecha de nacimiento', birthDate), field('Dirección', address), field('Código postal', postal), field('Localidad', locality),
+    field('Zona a tratar (puede completarla Alex o el cliente)', treatmentArea));
   postal.addEventListener('change', () => {
     locality.replaceChildren(h('option', { value: '' }, 'Selecciona localidad'),
       ...towns.filter(t => t.postalCode === postal.value).map(t => h('option', { value: t.name }, t.name)));
@@ -393,6 +401,7 @@ function openManualBooking() {
           throw new Error('Completa todos los datos del cliente y comprueba su localidad.');
         }
         customer = { first_name:first.value.trim(), surname:surname.value.trim(), phone:phone.value.trim(),
+          email:email.value.trim()||null, birth_date:birthDate.value||null, treatment_area:treatmentArea.value.trim()||null,
           address:address.value.trim(), locality:town.name, postal_code:postalCode };
       }
       const town = towns.find(t => t.postalCode === customer.postal_code);
@@ -442,7 +451,7 @@ function openManualBooking() {
       if (unavailable.length) throw new Error('No se han reservado: ' + unavailable.map(x => x.date).join(', ') + '. Hay fechas pasadas, fuera de horario, bloqueadas u ocupadas. Ajusta la serie para que todas estén libres.');
       const pricing = quote(town, minutes);
       if (customerMode.value === 'new') {
-        const { data, error } = await supabase.from('customers').insert(customer).select('id,first_name,surname,phone,address,locality,postal_code,created_at').single();
+        const { data, error } = await supabase.from('customers').insert(customer).select('id,first_name,surname,phone,email,birth_date,treatment_area,address,locality,postal_code,created_at').single();
         if (error) throw new Error('No se pudo guardar el cliente: ' + error.message);
         customer = data;
         customerRecords.unshift(data);
