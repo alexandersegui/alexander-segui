@@ -10,7 +10,7 @@ export const assets = {
   logoLight: { src: null, alt: 'Alexander Segui Fisioterapia' },
   // Reserved photography slots.
   portrait: { src: null, alt: 'Alexander Segui, fisioterapeuta' },
-  homeVisit: { src: 'https://images.pexels.com/photos/5793918/pexels-photo-5793918.jpeg?auto=compress&cs=tinysrgb&w=1400', alt: 'Fisioterapeuta guiando un ejercicio de movilidad con una paciente en un espacio luminoso y de tonos neutros' },
+  homeVisit: { src: 'https://images.pexels.com/photos/31234755/pexels-photo-31234755.jpeg?auto=compress&cs=tinysrgb&w=1400', alt: 'Fisioterapeuta guiando un ejercicio de movilidad con una paciente en un espacio luminoso y de tonos neutros' },
 };
 
 export function applyAssets() {
