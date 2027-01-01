@@ -652,7 +652,7 @@ function viewCalendar() {
         },
           h('option', { value: 'day' }, 'Día'),
           h('option', { value: 'week' }, 'Semana'),
-          h('option', { value: 'month' }, 'Mes'))),
+          h('option', { value: 'month' }, 'Mes')))),
     h('ul', { class: 'legend' }, legend.map(([cls, text]) => h('li', null, h('span', { class: `key ${cls}` }), text))),
     state.mode !== 'month' && h('div',{class:'calendar-quick-actions'},
       button('Modificar este día',()=>openDayAvailability('override')),
