@@ -31,22 +31,15 @@ function drawMap() {
     return node;
   };
 
-  // A soft illustrated landscape: coastal plain, foothills and the sea.
+  // Flat coastal illustration, matching the original dark hero reference.
   add('path', { d:'M0 0 H760 V520 H0Z', fill:'#00263a' });
-  add('path', { d:'M0 70 C105 24 190 58 270 112 S430 138 520 100 S665 88 760 32', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.8 });
-  add('path', { d:'M0 125 C100 76 185 102 265 155 S430 185 520 145 S665 130 760 78', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.65 });
-  add('path', { d:'M0 410 C110 360 205 388 290 430 S470 465 560 420 S680 395 760 440', fill:'none', stroke:'#17465b', 'stroke-width':2, opacity:.55 });
-  // Low mountain silhouettes inland.
-  add('path', { d:'M35 345 L95 275 L130 306 L190 220 L245 290 L292 250 L350 322 L410 282 L470 340 L520 300 L580 355 L650 320 L720 370 L760 350 L760 520 L35 520Z', fill:'#0a3449', opacity:.85 });
-  add('path', { d:'M35 345 L95 275 L130 306 L190 220 L245 290 L292 250 L350 322 L410 282 L470 340 L520 300 L580 355 L650 320 L720 370', fill:'none', stroke:'#41677a', 'stroke-width':2, opacity:.75 });
-  // Pale coastal water and a clean, recognizable coastline.
-  add('path', { d:'M570 0 C548 65 585 105 570 155 C558 198 600 228 620 248 C650 278 690 270 715 300 C735 322 744 345 760 355 L760 0Z', fill:'#123f55' });
-  add('path', { d:'M570 0 C548 65 585 105 570 155 C558 198 600 228 620 248 C650 278 690 270 715 300 C735 322 744 345 760 355', fill:'none', stroke:'#7897a8', 'stroke-width':2.5, 'stroke-linecap':'round' });
-  add('text', { x:666,y:190,fill:'#9db6c5','font-size':15,'font-weight':600,'text-anchor':'middle', transform:'rotate(18 666 190)' }).textContent='Mar Mediterráneo';
-  // Subtle winding roads linking the inland towns to the coast.
-  add('path', { d:'M110 410 C180 370 230 355 295 325 S400 285 470 275 S545 250 610 230', fill:'none', stroke:'#54788a', 'stroke-width':2, 'stroke-dasharray':'7 8', opacity:.65 });
-  add('path', { d:'M170 180 C235 205 280 230 330 260 S420 300 500 315', fill:'none', stroke:'#54788a', 'stroke-width':1.5, 'stroke-dasharray':'5 9', opacity:.45 });
-
+  // Subtle coastal land mass: broad, calm shapes rather than mountain silhouettes.
+  add('path', { d:'M0 0 H760 V350 C735 332 730 308 710 294 C685 274 654 278 626 258 C600 239 574 217 570 184 C565 146 584 112 568 78 C557 53 543 30 550 0Z', fill:'#073247' });
+  add('path', { d:'M550 0 C543 30 557 53 568 78 C584 112 565 146 570 184 C574 217 600 239 626 258 C654 278 685 274 710 294 C730 308 735 332 760 350', fill:'none', stroke:'#7897a8', 'stroke-width':2.5, 'stroke-linecap':'round' });
+  add('text', { x:666,y:190,fill:'#9db6c5','font-size':15,'font-weight':600,'text-anchor':'middle' }).textContent='Mar Mediterráneo';
+  // A few very faint cartographic curves to give the land illustration depth.
+  add('path', { d:'M30 118 C155 76 252 92 348 137 S480 164 535 128', fill:'none', stroke:'#16475c', 'stroke-width':2, opacity:.7 });
+  add('path', { d:'M20 420 C150 382 260 400 360 438 S480 455 548 418', fill:'none', stroke:'#16475c', 'stroke-width':2, opacity:.55 });
   const minLon=Math.min(...towns.map(t=>t.lon))-.025, maxLon=Math.max(...towns.map(t=>t.lon))+.025;
   const minLat=Math.min(...towns.map(t=>t.lat))-.018, maxLat=Math.max(...towns.map(t=>t.lat))+.018;
   const project=t=>({x:65+((t.lon-minLon)/(maxLon-minLon))*480,y:95+((maxLat-t.lat)/(maxLat-minLat))*345});
