@@ -31,7 +31,7 @@ export function checkArea(postalCode, townText) {
     return { status: 'incomplete', field: 'town', message: `El ${code} corresponde a ${names}. Escribe tu localidad.` };
   }
   const town = towns.find(
-    (t) => t.postalCode === code && (normalise(t.name) === typed || (t.aliases || []).includes(typed)),
+    (t) => t.postalCode === code && (normalise(t.name) === typed || (t.aliases || []).some((alias) => normalise(alias) === typed)),
   );
   if (!town) {
     return { status: 'mismatch', message: `El código postal ${code} corresponde a ${names}. Revisa que el código y la localidad coincidan.` };
