@@ -67,28 +67,7 @@
             <li><strong>Solicita tu cita.</strong> Facilita tus datos y envía la solicitud para que Alexander pueda revisarla.</li>
             <li><strong>Recibe la sesión en casa.</strong> Alexander acudirá a tu domicilio a la hora acordada, una vez confirmada la cita.</li>
           </ol>
-          <div class="finder" aria-labelledby="finder-title">
-            <h3 id="finder-title">Consulta tu tarifa</h3>
-            <p class="finder-intro">Indica tu población o código postal. El otro dato se completará automáticamente.</p>
-            <div class="finder-fields">
-              <label for="finder-postal">Código postal</label>
-              <select id="finder-postal">
-                <option value="">Selecciona un código postal</option>
-              </select>
-              <label for="finder-town">Población</label>
-              <select id="finder-town">
-                <option value="">Selecciona una población</option>
-              </select>
-              <label for="finder-duration">Duración de la sesión</label>
-              <select id="finder-duration">
-                <option value="30">30 minutos</option>
-                <option value="60">60 minutos</option>
-              </select>
-            </div>
-            <div class="finder-result" id="finder-result" aria-live="polite">
-              <span>Selecciona tu zona para consultar el precio.</span>
-            </div>
-          </div>
+
         </div>
       </div>
     </section>
@@ -100,6 +79,29 @@
           <p>Las citas se realizan a domicilio en las localidades indicadas. Consulta la duración y el precio de cada sesión; en Dénia y Pego se aplica un suplemento de desplazamiento.</p>
         </div>
         <div class="zones" id="zones"></div>
+        <div class="finder" aria-labelledby="finder-title">
+          <h3 id="finder-title">Consulta tu zona y tarifa</h3>
+          <p class="finder-intro">Indica tu población o código postal y la duración de la sesión para conocer el precio final.</p>
+          <div class="finder-fields">
+            <label for="finder-postal">Código postal</label>
+            <select id="finder-postal">
+              <option value="">Selecciona un código postal</option>
+            </select>
+            <label for="finder-town">Población</label>
+            <select id="finder-town">
+              <option value="">Selecciona una población</option>
+            </select>
+            <label for="finder-duration">Duración de la sesión</label>
+            <select id="finder-duration">
+              <option value="30">30 minutos</option>
+              <option value="60">60 minutos</option>
+            </select>
+          </div>
+          <div class="finder-result" id="finder-result" aria-live="polite">
+            <span>Selecciona tu zona para consultar el precio.</span>
+          </div>
+          <a class="button finder-booking" id="finder-booking" href="/reservar" hidden>Reservar cita con estos datos</a>
+        </div>
         <table class="prices">
           <caption class="visually-hidden">Precio final por localidad y duración</caption>
           <thead>
