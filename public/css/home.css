@@ -150,7 +150,7 @@
 
 /* Mobile: enlarge the map artwork so the service area is easier to read. */
 @media (max-width: 40rem) {
-  .map { overflow: hidden; }
-  .map .real-map { height: clamp(27rem, 92vw, 35rem); min-height: 27rem; }
-  .map .real-map svg { width: 108%; max-width: none; height: 100%; transform: translateX(-3%); }
+  .map { overflow: visible; }
+  .map .real-map { height: clamp(29rem, 96vw, 37rem); min-height: 29rem; overflow: visible; }
+  .map .real-map svg { width: 104%; max-width: none; height: 100%; transform: translateX(-2%); }
 }
