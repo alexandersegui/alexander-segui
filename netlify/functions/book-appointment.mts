@@ -22,7 +22,7 @@ async function verifyCustomerToken(token: unknown, secret: string): Promise<stri
   const payload = parts[0] + '.' + parts[1];
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
-  const expected = btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/g, '');
+  const expected = btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
   return expected === parts[2] ? parts[0] : null;
 }
 
@@ -55,9 +55,10 @@ export default async (req: Request) => {
   const duration = Number(input.duration_minutes);
   const date = String(input.date || '');
   const time = String(input.time || '');
-  if (!area || !validText(input.first_name, 80) || !validText(input.surname, 120) ||
-      !validText(input.phone, 24) || !validText(input.address, 240) ||
-      !validText(input.email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(input.email).trim()) ||
+  if (!area || !validText(customer.first_name, 80) || !validText(customer.surname, 120) ||
+      (!existingCustomerId && (!validText(customer.phone, 24) || !validText(customer.address, 240) ||
+      !validText(customer.email, 254) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(customer.email).trim()) ||
+      !customer.birth_date)) ||
       !validText(input.locality, 100) || ![30, 60].includes(duration) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time) ||
       input.privacy_accepted !== true) return json(400, { error: 'Revisa los datos de la solicitud.' });
