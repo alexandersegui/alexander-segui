@@ -285,6 +285,7 @@ function reviewRows() {
     ['Correo electrónico', value('email')],
     ['Fecha de nacimiento', birthDateISO() ? new Date(birthDateISO()+'T12:00:00').toLocaleDateString('es-ES') : value('birth-date')],
     ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
+    ...(value('customer-observations') ? [['Observaciones', value('customer-observations')]] : []),
     ['Precio total', money(q.total)],
   ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
 }
@@ -383,6 +384,7 @@ $('#booking').addEventListener('submit', async (e) => {
         postal_code: state.town.postalCode,
         email: value('email').toLowerCase(),
         birth_date: birthDateISO(),
+        customer_note: value('customer-observations'),
         date: state.date,
         time: hhmm(state.time),
         duration_minutes: state.duration,
