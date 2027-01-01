@@ -827,11 +827,15 @@ function finish(message) {
 }
 
 async function setStatus(a, status) {
-  // Reserve the browser tab during the click so mobile Safari does not block the WhatsApp handoff.
-  const whatsappTab = status === 'confirmed' ? window.open('about:blank', '_blank') : null;
+  // Open the real WhatsApp URL synchronously during the tap; Android browsers can leave
+  // an about:blank tab stranded when navigation happens only after the database request.
+  const digits = status === 'confirmed' ? whatsappPhone(a.client.phone) : '';
+  const whatsappTab = status === 'confirmed' && digits
+    ? window.open(whatsappUrl(a, digits), '_blank')
+    : null;
   const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', a.id);
   if (error) {
-    if (whatsappTab) whatsappTab.close();
+    if (whatsappTab && !whatsappTab.closed) whatsappTab.close();
     toast('No se ha podido guardar el cambio. Inténtalo de nuevo.');
     return;
   }
@@ -842,14 +846,11 @@ async function setStatus(a, status) {
     cancelled: 'Cita cancelada. El hueco vuelve a estar libre.',
   }[status]);
   if (status === 'confirmed') {
-    const digits = whatsappPhone(a.client.phone);
     if (!digits) {
-      if (whatsappTab) whatsappTab.close();
       toast('Cita confirmada, pero el teléfono del cliente no es válido.');
       return;
     }
-    if (whatsappTab && !whatsappTab.closed) whatsappTab.location.replace(whatsappUrl(a, digits));
-    else toast('Cita confirmada. Pulsa «Enviar confirmación por WhatsApp» en el detalle para abrir el mensaje.');
+    if (!whatsappTab) toast('Cita confirmada. Pulsa «Enviar confirmación por WhatsApp» en el detalle para abrir el mensaje.');
   }
 }
 
