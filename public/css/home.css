@@ -152,7 +152,5 @@
 @media (max-width: 40rem) {
   .map { overflow: hidden; }
   .map .real-map { height: clamp(27rem, 92vw, 35rem); min-height: 27rem; }
-  .map .real-map svg { width: 118%; max-width: none; height: 100%; transform: translateX(-7%); }
-  /* The sea label sits near the right edge; shift it inward with the zoom. */
-  .map .real-map svg > text { transform: translateX(-76px); }
+  .map .real-map svg { width: 108%; max-width: none; height: 100%; transform: translateX(-3%); }
 }
