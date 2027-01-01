@@ -154,3 +154,10 @@
   .map .real-map { height: clamp(29rem, 96vw, 37rem); min-height: 29rem; overflow: visible; }
   .map .real-map svg { width: 104%; max-width: none; height: 100%; transform: translateX(-2%); }
 }
+
+
+/* Desktop: the services section has one content block, so let it use the full grid width. */
+@media (min-width: 56.001rem) {
+  .services { grid-template-columns: minmax(0, 1fr); }
+  .services-intro p { max-width: 56rem; }
+}
