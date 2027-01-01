@@ -786,14 +786,16 @@ function openDetail(a) {
   showDialog(fullName(a), statusTag(a),
     h('dl', { class: 'detail-list' }, rows.map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)))),
     h('div', { class: 'detail-actions' },
-      a.status === 'confirmed' && h('div',{class:'attendance-actions'},
+      a.status === 'confirmed' && h('section',{class:'attendance-actions'},
         h('p',null,'Asistencia del cliente: ',a.attended === true ? 'Asistió' : a.attended === false ? 'No asistió' : 'Pendiente de registrar'),
-        button('Marcar como asistió',()=>setAttendance(a,true),a.attended===true?'button':'button-quiet'),
-        button('Marcar como no asistió',()=>setAttendance(a,false),a.attended===false?'button':'button-quiet')),
-      a.status === 'confirmed' && button('Enviar confirmación por WhatsApp Business', () => sendConfirmation(a), 'button-quiet'),
+        h('div',{class:'attendance-buttons'},
+          button('Asistió',()=>setAttendance(a,true),a.attended===true?'button button-attended is-selected':'button button-quiet button-attended'),
+          button('No asistió',()=>setAttendance(a,false),a.attended===false?'button button-missed is-selected':'button button-quiet button-missed'))),
+      a.status === 'confirmed' && button('Enviar confirmación por WhatsApp', () => sendConfirmation(a), 'button-whatsapp'),
       editable && a.status === 'pending' && button('Confirmar cita', () => setStatus(a, 'confirmed')),
-      editable && button('Modificar cita', () => openEdit(a), 'button-quiet'),
-      editable && button(a.status === 'pending' ? 'Rechazar cita' : 'Cancelar cita', () => openRelease(a), 'button-quiet')));
+      h('div',{class:'detail-secondary-actions'},
+        editable && button('Modificar cita', () => openEdit(a), 'button-quiet'),
+        editable && button(a.status === 'pending' ? 'Rechazar cita' : 'Cancelar cita', () => openRelease(a), 'button-quiet button-cancel'))));
 }
 
 /** Reject a pending request or cancel a confirmed one: both free the slot. */
