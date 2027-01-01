@@ -2,7 +2,7 @@ import { towns } from './fixtures.js';
 import { supabase } from './supabase.js';
 import { quote, money, freeSlots, holdsSlot, isPast, closedReason, workingIntervals, blocksOn } from './booking-rules.js';
 import { today, addDays, addMonths, startOfWeek, startOfMonth, daysInMonth, weekday, hhmm, longDate, shortDate, monthName, weekdayShort, dayNumber, capitalise } from './dates.js';
-import { h, $, $ } from './dom.js';
+import { h, $, $$ } from './dom.js';
 import { applyAssets } from './assets.js';
 
 let appointments = [];
