@@ -816,7 +816,7 @@ function finish(message) {
 }
 
 async function setStatus(a, status) {
-  // Open the WhatsApp tab synchronously from the user's click so Safari does not block it.
+  // Open a temporary tab synchronously so mobile browsers allow the app handoff.
   const whatsappTab = status === 'confirmed' ? window.open('about:blank', '_blank') : null;
   const { error } = await supabase.from('appointments').update({ status, updated_at: new Date().toISOString() }).eq('id', a.id);
   if (error) {
@@ -837,9 +837,13 @@ async function setStatus(a, status) {
     if (!phone.startsWith('+')) phone = '+34' + phone.replace(/^0+/, '');
     const digits = phone.replace(/\\D/g, '');
     const message = `Hola ${a.client.firstName}, te confirmamos tu cita de fisioterapia a domicilio con Alexander Segui.\\n\\nFecha: ${capitalise(longDate(a.date))}\\nHora: ${timeRange(a)}\\nDuración: ${a.duration} minutos\\nPrecio total: ${money(a.total)}\\n\\n¡Gracias!`;
-    const url = `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+    const encoded = encodeURIComponent(message);
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const url = isAndroid
+      ? `intent://send?phone=${digits}&text=${encoded}#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end`
+      : `https://wa.me/${digits}?text=${encoded}`;
     if (whatsappTab) whatsappTab.location.href = url;
-    else toast('Cita confirmada. Safari ha bloqueado la apertura de WhatsApp; abre la ficha del cliente para contactar.');
+    else toast('Cita confirmada. No se pudo abrir WhatsApp; abre la ficha del cliente para contactar.');
   }
 }
 
