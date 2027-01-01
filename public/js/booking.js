@@ -229,6 +229,18 @@ function setError(id, message) {
   return message ? input : null;
 }
 
+function birthDateISO() {
+  const raw = value('birth-date');
+  const match = raw.match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  if (!match) return '';
+  const day = match[1].padStart(2, '0');
+  const month = match[2].padStart(2, '0');
+  const year = match[3];
+  const iso = `${year}-${month}-${day}`;
+  const parsed = new Date(`${iso}T12:00:00`);
+  return parsed.getFullYear() === Number(year) && parsed.getMonth() + 1 === Number(month) && parsed.getDate() === Number(day) && iso <= today() ? iso : '';
+}
+
 function checkDetails() {
   const phone = toInternational($('#prefix').value, value('phone'));
   const bad = [
@@ -237,7 +249,7 @@ function checkDetails() {
     setError('phone', phone ? '' : 'Revisa el número: no es válido para el prefijo elegido.'),
     setError('address', value('address').length > 5 ? '' : 'Escribe la calle, el número y, si hace falta, el piso.'),
     setError('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('email')) ? '' : 'Escribe un correo electrónico válido.'),
-    setError('birth-date', value('birth-date') && value('birth-date') <= today() ? '' : 'Indica una fecha de nacimiento válida.'),
+    setError('birth-date', birthDateISO() ? '' : 'Escribe una fecha válida en formato DD/MM/AAAA.'),
   ].filter(Boolean);
   if (bad.length) bad[0].focus();
   return bad.length === 0;
@@ -252,7 +264,7 @@ function reviewRows() {
     ['Nombre', `${value('first-name')} ${value('surname')}`],
     ['Teléfono', toInternational($('#prefix').value, value('phone'))],
     ['Correo electrónico', value('email')],
-    ['Fecha de nacimiento', new Date(value('birth-date')+'T12:00:00').toLocaleDateString('es-ES')],
+    ['Fecha de nacimiento', birthDateISO() ? new Date(birthDateISO()+'T12:00:00').toLocaleDateString('es-ES') : value('birth-date')],
     ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
     ['Precio total', money(q.total)],
   ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
@@ -351,7 +363,7 @@ $('#booking').addEventListener('submit', async (e) => {
         locality: state.town.name,
         postal_code: state.town.postalCode,
         email: value('email').toLowerCase(),
-        birth_date: value('birth-date'),
+        birth_date: birthDateISO(),
         date: state.date,
         time: hhmm(state.time),
         duration_minutes: state.duration,
