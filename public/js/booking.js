@@ -236,7 +236,7 @@ function checkDetails() {
     setError('surname', value('surname') ? '' : 'Escribe tus apellidos.'),
     setError('phone', phone ? '' : 'Revisa el número: no es válido para el prefijo elegido.'),
     setError('address', value('address').length > 5 ? '' : 'Escribe la calle, el número y, si hace falta, el piso.'),
-    setError('email', /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value('email')) ? '' : 'Escribe un correo electrónico válido.'),
+    setError('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value('email')) ? '' : 'Escribe un correo electrónico válido.'),
     setError('birth-date', value('birth-date') && value('birth-date') <= today() ? '' : 'Indica una fecha de nacimiento válida.'),
   ].filter(Boolean);
   if (bad.length) bad[0].focus();
