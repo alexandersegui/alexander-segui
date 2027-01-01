@@ -145,6 +145,7 @@ export default async (req: Request) => {
 
   if (!response.ok) {
     const details = await response.text();
+    console.error('Booking RPC failed', { status: response.status, details });
     if (response.status === 409 || details.includes('23P01')) {
       return json(409, { error: 'Ese horario acaba de ocuparse. Elige otro, por favor.' });
     }
