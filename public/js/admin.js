@@ -3,6 +3,9 @@ import { supabase } from './supabase.js';
 
 let appointments = [];
 const settings = { horizonDays: 45 };
+let calendarOverrides = [];
+let calendarBlocks = [];
+let customerRecords = [];
 
 async function adminSession() {
   const { data: { session } } = await supabase.auth.getSession();
@@ -87,8 +90,6 @@ import { applyAssets } from './assets.js';
 
 applyAssets();
 
-let calendarOverrides = [];
-let calendarBlocks = [];
 async function loadCalendarAvailability() {
   const [o,b] = await Promise.all([
     supabase.from('availability_overrides').select('*').order('service_date'),
@@ -295,7 +296,6 @@ function viewConfirmed() {
   return [heading('Citas confirmadas'), requestList(upcoming('confirmed'), 'No hay citas confirmadas próximamente.')];
 }
 
-let customerRecords = [];
 async function loadCustomers() {
   const {data,error}=await supabase.from('customers').select('id,first_name,surname,phone,address,locality,postal_code,created_at').order('created_at',{ascending:false});
   if(error) throw error;
