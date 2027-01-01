@@ -236,6 +236,8 @@ function checkDetails() {
     setError('surname', value('surname') ? '' : 'Escribe tus apellidos.'),
     setError('phone', phone ? '' : 'Revisa el número: no es válido para el prefijo elegido.'),
     setError('address', value('address').length > 5 ? '' : 'Escribe la calle, el número y, si hace falta, el piso.'),
+    setError('email', /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(value('email')) ? '' : 'Escribe un correo electrónico válido.'),
+    setError('birth-date', value('birth-date') && value('birth-date') <= today() ? '' : 'Indica una fecha de nacimiento válida.'),
   ].filter(Boolean);
   if (bad.length) bad[0].focus();
   return bad.length === 0;
@@ -249,6 +251,8 @@ function reviewRows() {
     ['Hora', `${hhmm(state.time)} a ${hhmm(state.time + state.duration)}`],
     ['Nombre', `${value('first-name')} ${value('surname')}`],
     ['Teléfono', toInternational($('#prefix').value, value('phone'))],
+    ['Correo electrónico', value('email')],
+    ['Fecha de nacimiento', new Date(value('birth-date')+'T12:00:00').toLocaleDateString('es-ES')],
     ['Dirección', `${value('address')}, ${state.town.postalCode} ${state.town.name}`],
     ['Precio total', money(q.total)],
   ].map(([label, text]) => h('div', null, h('dt', null, label), h('dd', null, text)));
