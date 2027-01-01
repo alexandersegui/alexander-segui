@@ -136,6 +136,7 @@ export default async (req: Request) => {
       p_address: input.address.trim(),
       p_locality: input.locality.trim(),
       p_postal_code: postal,
+      p_customer_note: typeof input.customer_note === 'string' ? input.customer_note.trim().slice(0, 1000) : '',
       p_starts_at: start.toISOString(),
       p_ends_at: new Date(start.getTime() + duration * 60000).toISOString(),
       p_duration_minutes: duration,
