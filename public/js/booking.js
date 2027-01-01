@@ -14,6 +14,11 @@ let dynamicSettings = { horizonDays: 60, minNotice: 120, slotStep: 30, buffer: 1
 let booked = [], blocks = [], overrides = [];
 const lastDay = addDays(today(), 60);
 const state = { step: 1, town: null, duration: 30, date: null, time: null, month: startOfMonth(today()) };
+const bookingParams = new URLSearchParams(window.location.search);
+const presetPostal = (bookingParams.get('postal') || '').replace(/\\D/g, '').slice(0, 5);
+const presetLocality = bookingParams.get('locality') || '';
+const presetDuration = Number(bookingParams.get('duration'));
+if ([30, 60].includes(presetDuration)) state.duration = presetDuration;
 const value = (id) => $(`#${id}`).value.trim();
 const localParts = value => {
   const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(value));
@@ -343,7 +348,10 @@ $('#booking').addEventListener('submit', async (e) => {
 $('#back').addEventListener('click', () => goTo(state.step - 1));
 
 // --- Start ------------------------------------------------------------------
+if (presetPostal) postal.value = presetPostal;
+if (presetLocality) locality.value = presetLocality;
 fillTownList();
+if (presetPostal || presetLocality) showArea(checkArea(postal.value, locality.value), true);
 (async () => {
   await loadAvailability();
   if (!availabilityError) pickDate(firstFreeDay());
