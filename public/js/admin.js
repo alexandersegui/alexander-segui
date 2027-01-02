@@ -222,6 +222,32 @@ function agendaRow(a) {
     statusTag(a));
 }
 
+function exportBillingExcel() {
+  const rows = [...appointments]
+    .filter(a => a.status === 'confirmed' || a.status === 'pending')
+    .sort((a,b) => a.date.localeCompare(b.date) || a.start-b.start);
+  const esc = value => String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const data = rows.map(a => [
+    a.date, hhmm(a.start), fullName(a), a.client.phone, a.client.town.name,
+    a.duration, a.base, a.surcharge, a.total,
+    a.status === 'pending' ? 'Pendiente de confirmar' : a.attended === true ? 'Realizada' : a.attended === false ? 'No asistió' : 'Confirmada · asistencia pendiente'
+  ]);
+  const html = '<html><head><meta charset="UTF-8"></head><body><table><thead><tr>' +
+    ['Fecha','Hora','Cliente','Teléfono','Localidad','Duración (min)','Precio base (€)','Desplazamiento (€)','Total (€)','Estado'].map(x=>'<th>'+esc(x)+'</th>').join('') +
+    '</tr></thead><tbody>' + data.map(row=>'<tr>'+row.map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('') +
+    '</tbody></table></body></html>';
+  const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'facturacion-alexander-segui-' + today() + '.xls';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  toast('Exportación de facturación preparada.');
+}
+
 function viewBilling() {
   const now = today();
   const month = now.slice(0, 7);
@@ -239,7 +265,8 @@ function viewBilling() {
   const rows = [...attendedMonth].sort((a,b)=>b.date.localeCompare(a.date)||b.start-a.start);
   return [
     heading('Facturación'),
-    h('p',{class:'empty'},'Resumen de importes de las citas. Las cantidades confirmadas son importes de citas confirmadas, no cobros verificados.'),
+    h('div',{class:'billing-export'},button('Exportar a Excel',exportBillingExcel)),
+    h('p',{class:'empty'},'Resumen de importes de las citas. Las cantidades confirmadas son importes de citas confirmadas, no cobros verificados. La exportación incluye citas pendientes y confirmadas, con su estado de asistencia.'),
     h('dl',{class:'figures'},
       ...[
         ['Facturado este mes (asistencias)',money(monthConfirmed)],
@@ -697,7 +724,7 @@ function dayColumn(date) {
     appointments.filter((a) => a.date === date && holdsSlot(a)).sort(byTime).map((a) =>
       h('button', {
         type: 'button',
-        class: `event event-${a.status}${isPast(a.date, endOf(a)) ? ' is-past' : ''}`,
+        class: `event event-${a.attended === true && a.status === 'confirmed' ? 'completed' : a.status}${isPast(a.date, endOf(a)) ? ' is-past' : ''}`,
         style: place(a.start, endOf(a)),
         'aria-label': `${timeRange(a)}, ${fullName(a)}, ${a.client.town.name}, ${STATUS[a.status]}`,
         onclick: () => openDetail(a),
@@ -725,8 +752,11 @@ function monthGrid() {
   for (let i = 0; i < daysInMonth(first); i += 1) {
     const date = addDays(first, i);
     const list = appointments.filter((a) => a.date === date);
-    const confirmed = list.filter((a) => a.status === 'confirmed').length;
+    const confirmed = list.filter((a) => a.status === 'confirmed' && a.attended !== true).length;
+    const completed = list.filter((a) => a.status === 'confirmed' && a.attended === true).length;
     const pending = list.filter((a) => a.status === 'pending').length;
+    const cancelled = list.filter((a) => a.status === 'cancelled').length;
+    const rejected = list.filter((a) => a.status === 'rejected').length;
     const closed = closedReason(date);
     cells.push(
       h('button', {
@@ -737,8 +767,11 @@ function monthGrid() {
       },
         h('b', null, dayNumber(date)),
         closed && h('small', null, closed),
-        confirmed > 0 && h('span', { class: 'status status-confirmed' }, `${confirmed} ${confirmed === 1 ? 'cita' : 'citas'}`),
+        confirmed > 0 && h('span', { class: 'status status-confirmed' }, `${confirmed} confirm.`),
+        completed > 0 && h('span', { class: 'status status-completed' }, `${completed} realizadas`),
         pending > 0 && h('span', { class: 'status status-pending' }, `${pending} pend.`),
+        cancelled > 0 && h('span', { class: 'status status-cancelled' }, `${cancelled} cancel.`),
+        rejected > 0 && h('span', { class: 'status status-rejected' }, `${rejected} rechaz.`),
         calendarBlocksOn(date).length > 0 && h('small', null, 'Franja bloqueada')),
     );
   }
@@ -760,7 +793,7 @@ function viewCalendar() {
     week: () => `Del ${shortDate(week[0])} al ${shortDate(week[6])}`,
     month: () => capitalise(monthName(state.date)),
   }[state.mode]();
-  const legend = [['', 'Disponible'], ['key-pending', 'Pendiente'], ['key-confirmed', 'Confirmada'], ['key-blocked', 'Bloqueado'], ['key-closed', 'No disponible']];
+  const legend = [['', 'Disponible'], ['key-pending', 'Pendiente'], ['key-confirmed', 'Confirmada'], ['key-completed', 'Realizada'], ['key-cancelled', 'Cancelada'], ['key-rejected', 'Rechazada'], ['key-blocked', 'Bloqueado'], ['key-closed', 'No disponible']];
 
   return [
     heading('Calendario'),
