@@ -767,6 +767,10 @@ function monthGrid() {
       },
         h('b', null, dayNumber(date)),
         closed && h('small', null, closed),
+        list.map((appointment) => h('span', {
+          class: 'month-client-name',
+          title: fullName(appointment),
+        }, fullName(appointment))),
         confirmed > 0 && h('span', { class: 'status status-confirmed' }, `${confirmed} confirm.`),
         completed > 0 && h('span', { class: 'status status-completed' }, `${completed} realizadas`),
         pending > 0 && h('span', { class: 'status status-pending' }, `${pending} pend.`),
