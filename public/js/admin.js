@@ -310,6 +310,31 @@ function viewStatistics() {
   const completed = rows.filter(a => a.status === 'confirmed' && a.attended === true);
   const sum = list => list.reduce((total, a) => total + Number(a.total || 0), 0);
   const uniqueClients = new Set(rows.map(a => a.client.id));
+  const allVisitsByClient = new Map();
+  for (const appointment of appointments) {
+    if (!allVisitsByClient.has(appointment.client.id)) allVisitsByClient.set(appointment.client.id, []);
+    allVisitsByClient.get(appointment.client.id).push(appointment);
+  }
+  const newClients = [...uniqueClients].filter(id => (allVisitsByClient.get(id) || []).filter(a => a.date >= start && a.date <= today()).length === 1 &&
+    (allVisitsByClient.get(id) || []).every(a => a.date >= start)).length;
+  const recurrentClients = Math.max(0, uniqueClients.size - newClients);
+  const cutoff = addDays(today(), -90);
+  const inactiveClients = customerRecords.filter(customer => {
+    const visits = allVisitsByClient.get(customer.id) || [];
+    const lastVisit = visits.reduce((latest, a) => !latest || a.date > latest ? a.date : latest, '');
+    const hasFutureBooking = visits.some(a => a.date >= today() && ['pending','confirmed'].includes(a.status));
+    return !!lastVisit && lastVisit < cutoff && !hasFutureBooking;
+  });
+  const averageVisits = uniqueClients.size ? rows.length / uniqueClients.size : 0;
+  const localityTotals = new Map();
+  for (const appointment of completed) {
+    const locality = appointment.client.town?.name || 'Sin localidad';
+    const current = localityTotals.get(locality) || { revenue: 0, visits: 0 };
+    current.revenue += Number(appointment.total || 0);
+    current.visits += 1;
+    localityTotals.set(locality, current);
+  }
+  const topLocalities = [...localityTotals.entries()].sort((a,b) => b[1].revenue - a[1].revenue);
   const monthKeys = [];
   for (let i = months - 1; i >= 0; i--) monthKeys.push(addMonths(today().slice(0, 7) + '-01', -i).slice(0, 7));
   const monthly = monthKeys.map(key => {
@@ -329,6 +354,26 @@ function viewStatistics() {
         ['Clientes diferentes', uniqueClients.size],
         ['Facturación por asistencias', money(sum(completed))],
       ].map(([label, value]) => h('div', null, h('dt', null, label), h('dd', null, String(value))))),
+    h('section', { class: 'stats-monthly' },
+      h('h2', null, 'Estadísticas de clientes'),
+      h('p', { class: 'summary-period' }, 'Nuevos y recurrentes se calculan dentro del periodo seleccionado. Se considera inactivo un cliente sin citas en los últimos 90 días y sin una próxima cita pendiente o confirmada.'),
+      h('dl', { class: 'figures stats-figures' },
+        ...[
+          ['Clientes nuevos', newClients],
+          ['Clientes recurrentes', recurrentClients],
+          ['Clientes inactivos (+90 días)', inactiveClients.length],
+          ['Media de citas por cliente', averageVisits.toFixed(1)],
+        ].map(([label, value]) => h('div', null, h('dt', null, label), h('dd', null, String(value))))),
+    ),
+    h('section', { class: 'stats-monthly' },
+      h('h2', null, 'Ingresos por localidad'),
+      topLocalities.length
+        ? h('div', { class: 'stats-localities' }, topLocalities.map(([locality, data]) =>
+            h('article', { class: 'stats-month' },
+              h('div', { class: 'stats-month-head' },
+                h('strong', null, locality),
+                h('span', null, `${data.visits} ${data.visits === 1 ? 'sesión' : 'sesiones'} · ${money(data.revenue)}`)))))
+        : h('p', { class: 'empty' }, 'Todavía no hay sesiones completadas en este periodo.')),
     h('section', { class: 'stats-monthly' },
       h('h2', null, 'Desglose mensual'),
       monthly.map(item => h('article', { class: 'stats-month' },
