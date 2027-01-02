@@ -214,9 +214,20 @@ dialog::backdrop { background: rgb(0 38 58 / 0.55); }
 .admin-reset-link { justify-self: start; border: 0; padding: .35rem 0; background: transparent; color: var(--slate-text); text-decoration: underline; text-underline-offset: .2em; }
 .admin-reset-link:disabled { opacity: .6; }
 
-/* Mobile calendar: fit the full month and use a compact view selector. */
-.calendar-mode-control { display: contents; }
-.calendar-mode-select { display: none; }
+/* Calendar view selector: keep the Día / Semana / Mes dropdown available on all screens. */
+.calendar-mode-control { display: flex; align-items: center; justify-content: flex-end; }
+.calendar-mode-control > .tabs { display: none; }
+.calendar-mode-select {
+  display: block; min-height: 2.5rem; min-width: 7rem; max-width: 9rem;
+  padding: .35rem 1.8rem .35rem .6rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--white); color: var(--navy);
+  font: inherit; font-size: .9rem;
+}
+.month-client-name {
+  display: block; max-width: 100%; color: var(--navy);
+  font-size: .68rem; line-height: 1.15; font-weight: 600;
+  overflow-wrap: anywhere;
+}
 @media (max-width: 56rem) {
   .cal-head { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .55rem; align-items: center; }
   .cal-head > .button { display: none; }
