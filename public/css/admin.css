@@ -54,9 +54,9 @@
 .status { display: inline-block; padding: 0.1rem 0.6rem; border-radius: 1rem; font-size: 0.875rem; font-weight: 600; background: var(--tint-strong); }
 .status-pending { background: var(--wait-bg); color: var(--wait); }
 .status-confirmed { background: var(--navy); color: var(--white); }
-.status-completed { background: #e6f3eb; color: #17613f; }
-.status-cancelled { background: #edf0f2; color: #53616b; }
-.status-rejected { background: #fae9e9; color: #934747; }
+.status-completed { background: #edf5ef; color: #54745e; }
+.status-cancelled { background: #f0f2f3; color: #69747b; }
+.status-rejected { background: #f8eeee; color: #956565; }
 .status-rejected, .status-cancelled { background: var(--danger-bg); color: var(--danger); }
 
 /* Calendar */
@@ -70,9 +70,9 @@
 .key { width: 1.1rem; height: 1.1rem; border-radius: 4px; border: 1px solid var(--slate-light); background: var(--white); }
 .key-pending { background: var(--wait-bg); border: 2px dashed var(--wait-line); }
 .key-confirmed { background: var(--navy); border-color: var(--navy); }
-.key-completed { background: #27835b; border-color: #27835b; }
-.key-cancelled { background: #aab4bb; border-color: #aab4bb; }
-.key-rejected { background: #b94d4d; border-color: #b94d4d; }
+.key-completed { background: #dceade; border-color: #dceade; }
+.key-cancelled { background: #e7ebed; border-color: #e7ebed; }
+.key-rejected { background: #f0dddd; border-color: #f0dddd; }
 .key-blocked, .blocked { background: repeating-linear-gradient(135deg, #c3d2db 0 5px, #e3ebef 5px 10px); }
 .key-closed { background: var(--tint-strong); }
 
@@ -95,9 +95,9 @@
 .event span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .event strong { font-weight: 650; }
 .event-pending { background: var(--wait-bg); color: var(--wait); border: 2px dashed var(--wait-line); padding: 0.1rem 0.35rem; }
-.event-completed { background: #27835b; color: #fff; }
-.event-cancelled { background: #e6eaed; color: #53616b; border: 1px solid #aab4bb; }
-.event-rejected { background: #fae9e9; color: #934747; border: 1px solid #d9aaaa; }
+.event-completed { background: #edf5ef; color: #54745e; border: 1px solid #dceade; }
+.event-cancelled { background: #f0f2f3; color: #69747b; border: 1px solid #e1e6e8; }
+.event-rejected { background: #f8eeee; color: #956565; border: 1px solid #eedddd; }
 .event:hover { filter: brightness(1.12); }
 .event-pending:hover { filter: brightness(0.96); }
 .event:focus-visible { outline-offset: 1px; z-index: 2; }
@@ -490,7 +490,7 @@ dialog:has(.detail-actions) .detail-secondary-actions .button {
 /* Billing export action and appointment state colors. */
 .billing-export { display: flex; justify-content: flex-end; margin: .75rem 0 1rem; }
 .billing-export .button { min-height: 2.8rem; }
-.status-completed { background: #e6f3eb; color: #17613f; }
+.status-completed { background: #edf5ef; color: #54745e; }
 @media (max-width: 40rem) {
   .billing-export { justify-content: stretch; }
   .billing-export .button { width: 100%; }
